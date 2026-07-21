@@ -1,0 +1,299 @@
+---
+title: "bbmriTOpisciiibb"
+output: html_document
+date: "2026-06-04"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r, include=FALSE}
+
+library(utils)
+
+
+## Cargar paquetes
+
+paquetes <- c(
+  "readxl",
+  "writexl",
+   "openxlsx"
+)
+faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
+
+if(length(faltantes) != 0) install.packages(faltantes)
+
+lapply(paquetes, library, character.only = TRUE)
+
+# Cargar datos para analizar
+
+carpeta <- "../"
+
+##########
+
+
+bbmri_col <- read.csv("Collections_BBMRI_ES.csv")
+
+    #### archivo de bbmri de los facts
+
+bbmri_facts <- read.csv("CollectionFacts.csv")
+
+    #### archivo de bbmri de los biobancos
+
+bbmri_bio <- read_excel("BBMRI_biobanks.xlsx")
+bbmri_bio_activos <- bbmri_bio[bbmri_bio$withdrawn == "false",]
+
+### Archivo de las conversiones
+
+conversion <- read_excel("BBMRI_spain.xlsx")
+
+Documentos_producidos <- paste0(carpeta, "Documentos producidos/")
+
+archivos <- list.files(path = Documentos_producidos)
+
+
+pisciiibb_col_subidas <- read_excel(paste0(Documentos_producidos, archivos[grepl("subir", archivos)]))
+
+pisciiibb_col_problemas <- read_excel(paste0(Documentos_producidos, archivos[grepl("problemas", archivos)]), sheet = "Collections")
+
+pisciiibb_col_problemas_resumen <- read_excel(paste0(Documentos_producidos, archivos[grepl("problemas", archivos)]))
+
+pisciiibb_col <- rbind(pisciiibb_col_subidas, pisciiibb_col_problemas)
+
+backup <- paste0(Documentos_producidos, "Back up pisciiibb/")
+
+arcs_backup <- file.info(list.files(backup, full.names = T))
+
+bruto <- read_excel(rownames(arcs_backup[arcs_backup$mt == min(arcs_backup$mt),]))
+
+```
+
+
+
+```{r}
+
+
+# COLECCIONES
+  ## Inportar archivos
+
+
+    #### Creo una copia del archivo convesion para poder utilizarlo sin los cambios
+
+conversion1 <- conversion
+
+   ### Importamos todos los archivos de BBMRI
+    #### archivo de bbmri de las colecciones 
+
+
+### Sustituimos " " por "" en conversion
+
+cols <- c(13, 15, 17, 21, 23, 25)
+
+conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub(" ", "", x))
+
+
+
+   ### Sustituimos "_" por "" en Type ---------------------------------------------
+
+
+conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub("_", "", x))
+
+
+   ### Sustituimos "-" por "" en Type ---------------------------------------------
+
+
+conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub("-", "", x))
+
+   ### Sustituimos "," por "" en Type ---------------------------------------------
+
+
+conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub(",", "", x))
+
+
+   ### Poner minusculas en Type ---------------------------------------------
+
+
+conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) tolower(x))
+
+   ### Reducir el numero de letras en Type ---------------------------------------------
+
+conversion$Type_pisciiibb <- substr(conversion$Type_pisciiibb, 1, 5)
+
+   ### Reducir el numero de letras en Data_categories
+
+conversion$Data_categories_pisciiibb <- substr(conversion$Data_categories_pisciiibb, 1, 10)
+
+   ### Reducir el numero de letras en Sex
+
+conversion$sex_pisciiibb <- substr(conversion$sex_pisciiibb, 1, 10)
+
+   ### Reducir el numero de letras en Materials
+
+
+conversion$Material_pisciiibb <- substr(conversion$Material_pisciiibb, 1, 10)
+
+   ### Reducir el numero de letras en Storage Temperatures
+
+
+conversion$Storage_temp_pisciiibb <- substr(conversion$Storage_temp_pisciiibb, 1, 13)
+
+   ### Reducir el numero de letras en SOP
+
+
+conversion$sop_pisciiibb <- substr(conversion$sop_pisciiibb, 1, 8)
+
+# write_xlsx(conversion, "conversion.xlsx")
+
+# write_xlsx(datos_completos_coleccion, "datos_completos_coleccion.xlsx")
+
+### Quitamos los espacios del Diagnosis Diagnosis_available SNOMED CT/ICD-10/ORPHA
+
+datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(" ", "", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+
+   ### Pasamos a mayusculas Diaganosis
+
+datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- toupper(datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+
+
+#######################################################
+
+## Obtenemos de este chunk: * bbmri_col * bbmri_facts * bbmri_bio * conversion * conversion1 * datos_completos_coleccion * info
+```
+
+
+
+
+```{r}
+# Crear df vacio para pisciiibb
+ ## Tomamos los campos de datos_completos_coleccion
+ ## Numero de filas del archivo bbmri_col
+# Llenamos el documento pisciiibb
+ ## Campo Collection id.Internal code con bbmri_col
+
+
+ ## Campo Biobank ID (Spanish biobank registry) con conversion
+ ## Campo Biobank Name con conversion
+ ## Campo Disease group (categories) con ultimo BackUp documento coleccion_pisciii_2026_05_12-10_56_04
+ ## Campo Acronym con bbmri_col
+ ## Campo Description con bbmri_col
+ ## Campo url con bbmri_bio
+ ## Campo location con bbmri_col
+ ## Campo Network es una constante
+ ## Campo Type con conversion
+  ### Hacer que la columna en conversion no tenga repeticiones
+ ## Campo Name (collection-name) con bbmri_col
+ ## Campo Name (collection-name) con bbmri_col
+ ## Campo Name (collection-name) con bbmri_col
+
+
+```
+
+
+```{r}
+datos_completos_coleccion <-  read_excel(path = "datos_completos_coleccion.xlsx")
+```
+
+
+```{r}
+# Obligatorio
+type <-  strsplit(datos_completos_coleccion$Type,split = ";")
+
+datos_completos_coleccion$Type <- unlist(lapply(type, FUN = function (x) {
+  paste(conversion1$Type_pisciiibb[conversion$Type_pisciiibb %in% x], collapse = ";")
+}))
+```
+
+```{r}
+# Obligatorio
+Data_categories <-  strsplit(datos_completos_coleccion$Data_categories,split = ";")
+
+datos_completos_coleccion$Data_categories <- unlist(lapply(Data_categories, FUN = function (x) {
+  paste(conversion1$Data_categories_pisciiibb[conversion$Data_categories_pisciiibb %in% x], collapse = ";")
+}))
+```
+
+
+```{r}
+sex <-  strsplit(datos_completos_coleccion$Sex,split = ";")
+
+datos_completos_coleccion$Sex <- unlist(lapply(sex, FUN = function (x) {
+  paste(na.omit(conversion1$sex_pisciiibb[conversion$sex_pisciiibb %in% x]), collapse = ";")
+}))
+```
+
+```{r}
+diagnosis <- datos_completos_coleccion$`Diagnosis_available SNOMED CT/ICD-10/ORPHA`
+diagnosis <- gsub("\r", "", diagnosis)
+diagnosis <- gsub("\n", "", diagnosis)
+
+diagnosis <- strsplit(diagnosis, "/")
+diagnosis <- unlist(lapply(diagnosis, FUN = paste, collapse = ";"))
+
+diagnosis <- strsplit(diagnosis, ",")
+diagnosis <- unlist(lapply(diagnosis, FUN = paste, collapse = ";"))
+
+diagnosis <- gsub("^;|;$", "", diagnosis)
+
+diagnosis <- gsub("NA", NA, diagnosis)
+
+writeClipboard(diagnosis)
+```
+
+
+```{r}
+materials <-  strsplit(datos_completos_coleccion$Materials,split = ";")
+
+datos_completos_coleccion$Materials <- unlist(lapply(materials, FUN = function (x) {
+  paste(na.omit(conversion1$Material_pisciiibb[conversion$Material_pisciiibb %in% x]), collapse = ";")
+}))
+```
+
+```{r}
+temperature <-  strsplit(datos_completos_coleccion$`Storage Temperatures`,split = ";")
+
+datos_completos_coleccion$`Storage Temperatures` <- unlist(lapply(temperature, FUN = function (x) {
+  paste(na.omit(conversion1$Storage_temp_pisciiibb[conversion$Storage_temp_pisciiibb %in% x]), collapse = ";")
+}))
+```
+
+
+```{r}
+write_xlsx(datos_completos_coleccion,path = "datos_completos_coleccion2.xlsx")
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

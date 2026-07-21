@@ -1,0 +1,90 @@
+---
+title: "Comparacion bbmri y pisciiibb"
+output: html_document
+date: "2026-06-16"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Cargar paquete y datos
+
+```{r}
+## Cargar paquetes
+
+paquetes <- c(
+  "readxl",
+  "writexl",
+   "openxlsx"
+)
+faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
+
+if(length(faltantes) != 0) install.packages(faltantes)
+
+lapply(paquetes, library, character.only = TRUE)
+
+# Cargar datos para analizar
+
+carpeta <- "../"
+
+Documentos_producidos <- paste0(carpeta, "Documentos producidos/")
+
+archivos <- list.files(path = Documentos_producidos)
+
+
+pisciiibb_col_subidas <- read_excel(paste0(Documentos_producidos, archivos[grepl("subir", archivos)]))
+
+bbmri_col <- read.csv("Collections_BBMRI_ES.csv")
+
+```
+
+```{r}
+pisciiibb_t <- sort(table(pisciiibb_col_subidas$biobank))
+pisciiibb_t <- pisciiibb_t[order(names(pisciiibb_t))]
+pisciiibb_t
+```
+
+```{r}
+bbmri_t <- table(bbmri_col$biobank)
+bbmri_t <- bbmri_t[order(names(bbmri_t))]
+bbmri_t
+```
+
+
+```{r}
+bbmri_solo <- bbmri_col[!bbmri_col$id %in% pisciiibb_col_subidas$id,]
+bbmri_solo <- bbmri_solo[order(bbmri_solo$id),names(bbmri_solo) != "facts"]
+
+write_xlsx(x = bbmri_limpio, path = paste0(carpeta, "Documentos producidos/", "bbmri_solo.xlsx"))
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

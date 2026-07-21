@@ -1,0 +1,471 @@
+---
+output:
+  word_document:
+    df_print: kable
+    reference_docx: mi-plantilla.docx
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+
+library(knitr)
+library(flextable)
+library(officer)
+library(magrittr)
+
+
+# 1. TUS COLORES PERSONALIZADOS
+COLOR_ENCABEZADO <- "#006289"
+COLOR_TEXTO_ENC  <- "#FFFFFF"
+COLOR_FILA_A     <- "#97b5cf"
+COLOR_FILA_B     <- "#FFFFFF"
+COLOR_BORDES     <- "#BDC3C7"
+
+# 2. CONFIGURACIÓN GLOBAL ESTRICTA DE FLEXTABLE (Desactiva tipos de datos)
+set_flextable_defaults(
+  font.name = "Arial",
+  font.size = 10,
+  theme_fun = function(x) {
+    x %>%
+      theme_zebra(odd_body = COLOR_FILA_A, even_body = COLOR_FILA_B) %>%
+      bg(bg = COLOR_ENCABEZADO, part = "header") %>%
+      color(color = COLOR_TEXTO_ENC, part = "header") %>%
+      bold(bold = TRUE, part = "header") %>%
+      border_remove() %>%
+      hline_top(border = fp_border(color = COLOR_ENCABEZADO, width = 2), part = "header") %>%
+      hline_bottom(border = fp_border(color = COLOR_BORDES, width = 1), part = "body") %>%
+      align(align = "center", part = "all")
+  }
+)
+
+# 3. FILTRO DE SEGURIDAD AVANZADO (Fuerza eliminación de metadatos y ajusta ancho)
+impresor_seguro <- function(x, ...) {
+  if (is.data.frame(x)) {
+    # Eliminar metadatos de clases para forzar una tabla limpia
+    attr(x, "pandas_type") <- NULL
+    class(x) <- "data.frame"
+    
+    # Crear la tabla indicando explícitamente que NO muestre tipos de datos alternos
+    ft <- qflextable(x) %>%
+      # Forzar a que la tabla se ajuste exactamente al ancho de la página de Word
+      set_table_properties(layout = "autofit", width = 1)
+    
+    knitr::knit_print(ft, ...)
+  } else {
+    knitr::knit_print(x, ...)
+  }
+}
+
+# 4. DESACTIVAR LA IMPRESIÓN MIGRADA DE TIBBLE EN KNITR
+options(tibble.print_max = Inf)
+opts_chunk$set(render = impresor_seguro, comment = "", echo = T)
+```
+
+# INFORME: ESTADO DEL CATALOGO `r format(Sys.time(), '%d-%m-%Y %H:%M')`
+
+```{r, include=FALSE}
+
+library(utils)
+
+
+## Cargar paquetes
+
+paquetes <- c(
+  "readxl",
+  "writexl",
+   "openxlsx"
+)
+faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
+
+if(length(faltantes) != 0) install.packages(faltantes)
+
+lapply(paquetes, library, character.only = TRUE)
+
+# Cargar datos para analizar
+
+carpeta <- "../"
+
+##########
+obtener_descargas <- function() {
+  if (.Platform$OS.type == "windows") {
+    # Lee la variable de entorno del usuario en Windows
+    return(file.path(Sys.getenv("USERPROFILE"), "Downloads"))
+  } else {
+    # Funciona para Linux y macOS
+    return(file.path("~", "Downloads"))
+  }
+}
+
+# Ejecutar la función
+downloads <- obtener_descargas()
+downloads <- paste0(downloads, "/")
+##########
+
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/CollectionFacts")
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
+
+Sys.sleep(5)
+
+descargas <- list.files(downloads)
+if(any(grepl("Collections", descargas))){
+  file.remove("Collections_BBMRI_ES.csv")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
+  to =  "Collections_BBMRI_ES.csv"
+)
+}
+if(any(grepl("CollectionFacts", descargas))){
+  file.remove("CollectionFacts.csv")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("CollectionFacts", descargas)]), 
+  to = paste0( "CollectionFacts.csv")
+)
+}
+
+if(any(grepl("BBMRI-ES_Biobanks", descargas))){
+  file.remove("BBMRI-ES_Biobanks.xlsx")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]), 
+  to = paste0("BBMRI_biobanks.xlsx")
+)
+}
+
+
+bbmri_col <- read.csv("Collections_BBMRI_ES.csv")
+
+    #### archivo de bbmri de los facts
+
+bbmri_facts <- read.csv("CollectionFacts.csv")
+
+    #### archivo de bbmri de los biobancos
+
+bbmri_bio <- read_excel("BBMRI_biobanks.xlsx")
+bbmri_bio_activos <- bbmri_bio[bbmri_bio$withdrawn == "false",]
+
+### Archivo de las conversiones
+
+conversion <- read_excel("BBMRI_spain.xlsx")
+
+Documentos_producidos <- paste0(carpeta, "Documentos producidos/")
+
+archivos <- list.files(path = Documentos_producidos)
+
+
+pisciiibb_col_subidas <- read_excel(paste0(Documentos_producidos, archivos[grepl("subir", archivos)]))
+
+pisciiibb_col_problemas <- read_excel(paste0(Documentos_producidos, archivos[grepl("problemas", archivos)]), sheet = "Collections")
+
+pisciiibb_col_problemas_resumen <- read_excel(paste0(Documentos_producidos, archivos[grepl("problemas", archivos)]))
+
+pisciiibb_col <- rbind(pisciiibb_col_subidas, pisciiibb_col_problemas)
+
+backup <- paste0(Documentos_producidos, "Back up pisciiibb/")
+
+arcs_backup <- file.info(list.files(backup, full.names = T))
+
+bruto <- read_excel(rownames(arcs_backup[arcs_backup$mt == min(arcs_backup$mt),]))
+
+```
+## Colecciones
+
+### BBMRI
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_bbmri <- nrow(bbmri_col)
+cat("Número de colecciones que hay:", n_col_bbmri )
+
+# Cuantos biobancos tienen colecciones
+n_bb_bbmri <- length(unique(bbmri_col$biobank))
+cat("Número de Biobancos que tienen colecciones:", n_bb_bbmri)
+
+# Cuantas colecciones tiene cada biobanco
+cat("Número de colecciones que tiene cada biobanco:")
+n_col_bb_bbmri <- table(bbmri_col$biobank)
+plot(n_col_bb_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_bb_bbmri <- data.frame(N = 1:nrow(n_col_bb_bbmri),n_col_bb_bbmri)
+names(n_col_bb_bbmri) <- c("Nº", "Biobancos", "N_Colecciones")
+cat("\n\n")
+n_col_bb_bbmri
+
+# Cuantas colecciones por Type
+cat("Número de colecciones que hay de cada Type:")
+n_col_type_bbmri <- table(unlist(strsplit(bbmri_col$type, ",")))
+plot(n_col_type_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_type_bbmri <- as.data.frame(n_col_type_bbmri)
+names(n_col_type_bbmri) <- c("Type", "N_Colecciones")
+cat("\n\n")
+n_col_type_bbmri
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+cat("Número de colecciones que hay de cada Data_categories:")
+n_col_data_cat_bbmri <- table(unlist(strsplit(bbmri_col$data_categories, ",")))
+plot(n_col_data_cat_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_data_cat_bbmri <- as.data.frame(n_col_data_cat_bbmri)
+names(n_col_data_cat_bbmri) <- c("data_categories", "N_Colecciones")
+cat("\n\n")
+n_col_data_cat_bbmri
+
+# Cuantas colecciones por order_of_magnitude
+cat("Número de colecciones que hay de cada order_of_magnitude:")
+n_col_magnitude_bbmri <- table(bbmri_col$order_of_magnitude)
+names(n_col_magnitude_bbmri) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_bbmri)]
+plot(n_col_magnitude_bbmri, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
+n_col_magnitude_bbmri <- as.data.frame(n_col_magnitude_bbmri)
+names(n_col_magnitude_bbmri) <- c("order_of_magnitude", "N_Colecciones")
+cat("\n\n")
+n_col_magnitude_bbmri
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_bbmri <- length(bbmri_col$diagnosis_available[!bbmri_col$diagnosis_available == ""])
+cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_bbmri)
+
+# Cuantas colecciones por Materials
+
+cat("Número de colecciones que hay de cada material:")
+n_col_materials_bbmri <- table(unlist(strsplit(bbmri_col$materials, ",")))
+plot(n_col_materials_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_materials_bbmri <- as.data.frame(n_col_materials_bbmri)
+names(n_col_materials_bbmri) <- c("Materials", "N_Colecciones")
+cat("\n\n")
+n_col_materials_bbmri
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_bbmri <- length(bbmri_col$access_fee[!bbmri_col$access_fee == ""])
+cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_bbmri)
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_bbmri <- length(bbmri_col$access_joint_project[!bbmri_col$access_joint_project == ""])
+cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_bbmri)
+
+# Cuantas colecciones collaboration_commercial
+n_col_collab_commer_bbmri <- length(na.omit(bbmri_col$collaboration_commercial[bbmri_col$collaboration_commercial == "true"]))
+cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_bbmri)
+
+# Cuantas colecciones collaboration_non_for_profit
+n_col_collab_n_prof_bbmri <- length(na.omit(bbmri_col$collaboration_non_for_profit[bbmri_col$collaboration_non_for_profit == "true"]))
+cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_bbmri)
+
+
+```
+
+
+### PISCIIIBB
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb <- nrow(pisciiibb_col)
+cat("Número de colecciones que hay:", n_col_pisciiibb )
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
+cat("Número de Biobancos que tienen colecciones:", n_bb_pisciiibb)
+
+# Cuantas colecciones tiene cada biobanco
+cat("Número de colecciones que tiene cada biobanco:")
+n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
+plot(n_col_bb_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_bb_pisciiibb <- data.frame(N = 1:nrow(n_col_bb_pisciiibb), n_col_bb_pisciiibb)
+names(n_col_bb_pisciiibb) <- c("Nº", "Biobancos", "N_Colecciones")
+cat("\n\n")
+n_col_bb_pisciiibb
+
+# Cuantas colecciones por categoria
+cat("Número de colecciones que hay de cada Disease group (categories):")
+n_col_categories_pisciiibb <- table(unlist(strsplit(bruto$`Disease group (categories)`, ",")))
+plot(n_col_categories_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_categories_pisciiibb <- as.data.frame(n_col_categories_pisciiibb)
+names(n_col_categories_pisciiibb) <- c("categories", "N_Colecciones")
+cat("\n\n")
+n_col_categories_pisciiibb
+
+# Cuantas colecciones por Type
+cat("Número de colecciones que hay de cada Type:")
+n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
+plot(n_col_type_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_type_pisciiibb <- as.data.frame(n_col_type_pisciiibb)
+names(n_col_type_pisciiibb) <- c("Type", "N_Colecciones")
+cat("\n\n")
+n_col_type_pisciiibb
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+cat("Número de colecciones que hay de cada Data_categories:")
+n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
+plot(n_col_data_cat_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_data_cat_pisciiibb <- as.data.frame(n_col_data_cat_pisciiibb)
+names(n_col_data_cat_pisciiibb) <- c("data_categories", "N_Colecciones")
+cat("\n\n")
+n_col_data_cat_pisciiibb
+
+# Cuantas colecciones por order_of_magnitude
+cat("Número de colecciones que hay de cada order_of_magnitude:")
+n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
+names(n_col_magnitude_pisciiibb) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_pisciiibb)]
+plot(n_col_magnitude_pisciiibb, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
+n_col_magnitude_pisciiibb <- as.data.frame(n_col_magnitude_pisciiibb)
+names(n_col_magnitude_pisciiibb) <- c("order_of_magnitude", "N_Colecciones")
+cat("\n\n")
+n_col_magnitude_pisciiibb
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
+cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_pisciiibb)
+
+# Cuantas colecciones por Materials
+
+cat("Número de colecciones que hay de cada material:")
+n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
+plot(n_col_materials_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_materials_pisciiibb <- as.data.frame(n_col_materials_pisciiibb)
+names(n_col_materials_pisciiibb) <- c("Materials", "N_Colecciones")
+cat("\n\n")
+n_col_materials_pisciiibb
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee))
+cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_pisciiibb)
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project))
+cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_pisciiibb)
+
+# Cuantas colecciones collaboration_commercial
+n_col_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
+cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_pisciiibb)
+
+# Cuantas colecciones collaboration_non_for_profit
+n_col_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
+cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_pisciiibb)
+
+```
+
+
+
+
+
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb <- nrow(pisciiibb_col)
+
+# Cuantas colecciones tiene cada biobanco
+n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
+
+# Cuantas colecciones por Type
+n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
+
+# Cuantas colecciones por order_of_magnitude
+n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
+
+# Cuantas colecciones por Materials
+n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee[!pisciiibb_col$access_fee == ""]))
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project[!pisciiibb_col$access_joint_project == ""]))
+
+# BIOBANCOS
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
+
+# Que biobancos tiene colecciones
+bb_w_col_pisciiibb <- sort(unique(pisciiibb_col$biobank))
+
+# Cuantos biobancos collaboration_commercial
+n_bb_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
+
+# Cuantas biobancos collaboration_non_for_profit
+n_bb_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
+  
+```
+
+
+#### PISCIIIBB incidencias
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# Que biobancos tienen colecciones con incidencias
+cat("Biobancos que tienen alguna incidencia y tipos de incidencia")
+incidencia_bb <- unique(pisciiibb_col_problemas_resumen[,c(1,3)])
+aggregate(Comentario ~ biobank, data = incidencia_bb, FUN = function(x) paste(unique(unlist(strsplit(x, ", "))), collapse = ", "))
+```
+
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb_incid <- nrow(pisciiibb_col_problemas)
+
+# Cuantas colecciones tiene cada biobanco
+n_col_bb_pisciiibb_incid <- table(pisciiibb_col_problemas$biobank)
+
+# # Cuantas colecciones por Type
+# n_col_type_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$type, ",")))
+# 
+# # Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+# n_col_data_cat_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$data_categories, ",")))
+# 
+# # Cuantas colecciones por order_of_magnitude
+# n_col_magnitude_pisciiibb_incid <- table(pisciiibb_col_problemas$order_of_magnitude)
+# 
+# # Cuantas colecciones tienen diagnosis_available
+# n_col_diagnosis_pisciiibb_incid <- length(pisciiibb_col_problemas$diagnosis_available[!is.na(pisciiibb_col_problemas$diagnosis_available)])
+# 
+# # Cuantas colecciones por Materials
+# n_col_materials_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$materials, ",")))
+# 
+# # Cuantas colecciones access_fee
+# n_bb_acc_fee_pisciiibb_incid <- length(pisciiibb_col_problemas$access_fee[!pisciiibb_col_problemas$access_fee == ""])
+# 
+# # Cuantas colecciones access_joint_project
+# n_bb_acc_join_p_pisciiibb_incid <- length(pisciiibb_col_problemas$access_joint_project[!pisciiibb_col_problemas$access_joint_project == ""])
+
+# BIOBANCOS
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb_incid <- length(unique(pisciiibb_col_problemas$biobank))
+
+# Que biobancos tiene colecciones
+bb_w_col_pisciiibb_incid <- sort(unique(pisciiibb_col_problemas$biobank))
+
+# # Cuantos biobancos collaboration_commercial
+# n_bb_collab_commer_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_commercial[bbmri_bio$collaboration_commercial == "TRUE"]))
+# 
+# # Cuantas biobancos collaboration_non_for_profit
+# n_bb_collab_n_prof_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_non_for_profit[bbmri_bio$collaboration_non_for_profit == "TRUE"]))
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
