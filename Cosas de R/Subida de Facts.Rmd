@@ -1,0 +1,59 @@
+---
+title: "Correccion de FACTs"
+output: html_document
+date: "2026-08-24"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Carga de archivos
+
+```{r warning=FALSE}
+library(readxl)
+fact <- read_xlsx("C:/Users/iruano/Downloads/BBMRI-ES_CollectionFacts1787560616452.xlsx")
+coleccion <- read.csv("C:/Users/iruano/Downloads/Collections.csv")
+conversion <- read_excel("C:/Users/iruano/OneDrive - IBEC/Desktop/Colecciones nuevas/Cosas de R/BBMRI_spain.xlsx")
+disease <- read_xlsx("C:/Users/iruano/Downloads/Catalogo_Hub_BB_PISCIIIBB_(4)_1778226555 (1).xlsm", sheet = "disease_types")
+```
+
+
+```{r}
+biobanco <- read_xlsx("C:/Users/iruano/Downloads/Biomedical Research Institute of Murcia (IMIB)agosto 26.xlsx", sheet = "Facts")
+fact_biobanco <- fact[grepl("biobanco", fact$collection),]
+coleccion_biobanco <- coleccion[grepl("biobanco", coleccion$id),]
+```
+
+```{r}
+biobanco$collection <- paste0("bbmri-eric:ID:ES_", "IMIB", ":collection:",biobanco$collection)
+
+biobanco$sex <- conversion$sex_bbmri[match(biobanco$sex,conversion$sex_pisciiibb)]
+
+biobanco$age_range <- conversion$age_range_bbmri[match(biobanco$age_range,conversion$age_range_pisciiibb)]
+
+biobanco$sample_type <- conversion$material_types_facts_bbmri[match(biobanco$sample_type,conversion$material_types_facts_pisciiibb)]
+
+biobanco$disease <- disease$id[match(biobanco$disease,disease$label)]
+
+biobanco$id <- paste0("bbmri-eric:factID:ES_", 
+                     sapply(biobanco$collection, function(x) {
+                       unlist(strsplit(x, "bbmri-eric:ID:ES_"))[2]
+                     }
+                     )
+)
+
+biobanco$id <- make.unique(biobanco$id, sep = "_")
+biobanco$id <- gsub("//.", "_", biobanco$id)
+biobanco$collection <- gsub("//.", "_", biobanco$collection)
+biobanco$id <- gsub("&", "_", biobanco$id)
+biobanco$collection <- gsub("&", "_", biobanco$collection)
+
+#bbmri-eric:factID:ES_
+```
+
+```{r}
+writexl::write_xlsx(list(CollectionFacts = biobanco), path = "C:/Users/iruano/Downloads/FACTs.xlsx")
+```
+
+

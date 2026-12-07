@@ -99,6 +99,11 @@ obtener_descargas <- function() {
 # Ejecutar la función
 downloads <- obtener_descargas()
 downloads <- paste0(downloads, "/")
+descargas <- list.files(downloads)
+
+file.remove(descargas[grepl("CollectionFacts", descargas)])
+file.remove(descargas[grepl("Collections", descargas)])
+
 ##########
 
 browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
@@ -109,7 +114,7 @@ Sys.sleep(5)
 
 descargas <- list.files(downloads)
 if(any(grepl("Collections", descargas))){
-  file.remove("Collections_BBMRI_ES.csv")
+  if("Collections_BBMRI_ES.csv" %in% list.files())file.remove("Collections_BBMRI_ES.csv")
   file.rename(
   from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
   to =  "Collections_BBMRI_ES.csv"

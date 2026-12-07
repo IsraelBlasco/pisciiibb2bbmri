@@ -1,0 +1,294 @@
+---
+title: "Samples"
+output: html_document
+date: "2026-09-04"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Cargar librerias
+
+```{r}
+# Cargar Excels
+paquetes <- c(
+  "readxl",
+  "writexl",
+   "openxlsx"
+)
+faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
+
+if(length(faltantes) != 0) install.packages(faltantes)
+
+lapply(paquetes, library, character.only = TRUE)
+```
+
+## Cargar archivos PISCIIIBB
+
+```{r}
+# Directorio principal
+
+carpeta <- "../"
+
+# Lista de archivos de los biobancos
+
+archivos_subir <- list.files(path = paste0(carpeta, "Documentos subidos PISCIIIBB/"))
+
+# Cargar todas las hojas de Samples de los archivos de los biobancos
+
+lista_datos_samples <- 
+  lapply(paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir), function(x) {
+    hojas <- excel_sheets(x)
+    if ("Samples" %in% hojas) {
+      return(read_excel(x, sheet = "Samples", col_types = "text"))
+    } else {
+      warning(paste("La hoja 'Samples' no existe en:", x))
+      return(NULL)
+    }
+  }                             
+  )
+
+# Convertir cada hoja en un df
+
+lista_datos_samples <- lapply(lista_datos_samples, as.data.frame)
+
+# Eliminar las hojas que no contengan ninguna fila
+
+lista_datos_samples <- lista_datos_samples[unlist(lapply(lista_datos_samples, function(x) {dim(x)[1]})) != 0]
+
+# Seleccionar solo 12 columnnas para evitar introducir info innecesaria
+
+lista_datos_samples <- lapply(lista_datos_samples, function(x) {
+  x[,1:12]})
+
+# Nombrar las columnas de todas las hojas como en la primera hoja por si algun biobanco a cambiado alguna cabecera
+
+lista_datos_samples <- lapply(lista_datos_samples, function(x) {
+  names(x) <- names(lista_datos_samples[[1]])
+  x
+  })
+
+# Unificar todas las hojas en un mismo df
+
+datos_completos_samples <- do.call(rbind, lista_datos_samples)
+```
+
+## Pretratamiento de datos
+
+```{r}
+# Eliminar los puntos del id
+
+datos_completos_samples$`Collection id.Internal code` <- gsub("\\.", "_", datos_completos_samples$`Collection id.Internal code`)
+
+# Eliminar espacios del id
+
+datos_completos_samples$`Collection id.Internal code` <- gsub(" ", "_", datos_completos_samples$`Collection id.Internal code`)
+
+# Eliminar barra inclinada del id
+
+datos_completos_samples$`Collection id.Internal code` <- gsub("/", "_", datos_completos_samples$`Collection id.Internal code`)
+
+# Eliminar simbolo & del id
+
+datos_completos_samples$`Collection id.Internal code` <- gsub("&", "_", datos_completos_samples$`Collection id.Internal code`)
+
+# Convertir la columna año de nacimiento en numerico
+
+#datos_completos_samples$`Year of birth` <- as.numeric(datos_completos_samples$`Year of birth`)
+```
+
+# Extraccion de datos importantes
+
+
+
+```{r}
+# Nº de bb que tienen samples
+
+bb_samples <- unique(datos_completos_samples$`Biobank Name`)
+length(bb_samples)
+
+# Nº de samples total
+
+(samples <- length(datos_completos_samples$`Biobank Name`))
+
+# Nº de samples por bb
+
+(samples_bb <- table(datos_completos_samples$`Biobank Name`))
+
+```
+
+## Repeticiones en los IDs
+
+```{r}
+
+# Nº de ids repetidas en cada bb
+
+  # Dividir los datos de repeticiones por biobancos
+
+    # DF de biobancos que contiene las lista de ids repetidos
+
+samples_bb_rep <- aggregate(`Sample Id` ~ `Biobank Name`, data = datos_completos_samples
+                            , FUN = function(x) {
+                              repes <- table(na.omit(x))
+                              repes <- repes[repes>1]
+                              return(repes)
+                              }
+                            )
+nombres <- samples_bb_rep$`Biobank Name`
+
+    # Lista que contine los datos con el nombre del bb
+
+samples_bb_rep <- as.list(samples_bb_rep$`Sample Id`)
+names(samples_bb_rep) <- nombres
+ 
+    # bb y sus samples repetidas
+ 
+samples_bb_rep <- samples_bb_rep[!unlist(lapply(samples_bb_rep, is.vector))]
+ 
+
+# Nº de bb que tienen ids repetidas
+ 
+length(samples_bb_rep)
+ 
+# Que bb tienen ids repetidas
+
+ names(samples_bb_rep)
+
+# Nº de ids repetidas en el total de bb
+
+samples_rep <- table(datos_completos_samples$`Sample Id`)
+samples_rep <- samples_rep[samples_rep >1]
+length(samples_rep)
+
+```
+
+## Celdas vacias en los IDs
+
+```{r}
+# Bb que tienen alguna celda vacia
+
+bb_vacio <- unique(datos_completos_samples$`Biobank Name`[is.na(datos_completos_samples$`Sample Id`)])
+
+# Cuantas celdas vacias por bb
+
+vacio_bb <- table(datos_completos_samples$`Biobank Name`[is.na(datos_completos_samples$`Sample Id`)])
+```
+## categories
+
+```{r}
+# Cuales son distintos de los que hay en el desplegable
+
+unique(datos_completos_samples$`Disease group (categories)`)
+
+# Cuales estan vacios
+  
+table(is.na(datos_completos_samples$`Disease group (categories)`))
+  
+#
+  
+```
+
+## Control/patient
+
+```{r}
+# Cuales son distintos de los que hay en el desplegable
+
+unique(datos_completos_samples$`Control /Patient`)
+
+# Cuales estan vacios
+  
+table(is.na(datos_completos_samples$`Disease group (categories)`))
+  
+#
+  
+```
+
+
+
+## sex
+
+```{r}
+# Cuales son distintos de los que hay en el desplegable
+
+unique(datos_completos_samples$Sex)
+
+# Cuales estan vacios
+  
+table(is.na(datos_completos_samples$Sex))
+  
+# Cuales son los bb que tienen vacio
+
+unique(datos_completos_samples$`Biobank Name`[is.na(datos_completos_samples$Sex)])
+  
+```
+
+## Year of birth
+
+```{r}
+aggregate(`Year of birth` ~ `Biobank Name` , datos_completos_samples, FUN = function(x) {print(head(x))})
+```
+
+
+```{r}
+writexl::write_xlsx(datos_completos_samples, "samples.xlsx")
+```
+
+
+
+
+```{r}
+fechas <- readClipboard()
+
+fechas <- unlist(lapply(fechas, function(x) {
+  if(nchar(x) == 8 & grepl("/", x)) {paste0(substr(x, 1, 6), "20", substr(x, 7, 8))}
+  else{x}
+}))
+
+fechas <- unlist(lapply(fechas, function(x) {
+  if(nchar(as.character(x)) >1) {
+    unlist(strsplit(x, "/"))[3]
+    }
+  else {NA}
+}))
+
+
+
+writeClipboard(fechas)
+
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub("^;", "", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(";$", "", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub("NA", "", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(";;", "", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(" ", "", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub("/", ";", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(",", ";", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub("\\+", ";", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub("_", ".", samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+
+
+writeClipboard(samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
+
+
+```
+
+```{r}
+samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
