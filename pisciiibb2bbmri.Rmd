@@ -10,15 +10,8 @@ date: "2026-03-09"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-# COLECCIONES
+# Paquetes y trabajo previo
 
-## Subir Excel de Collections y necesarios
-
-Actualizar los Excels (\*\*"..\Colecciones\_nuevas\Cosas de R"\*\*)
-
--   BBMRI_biobanks.xlsx: datos de los biobancos bajado de BBMRI
--   BBMRI_spain.xlsx: conversiones entre psciiibb y bbmri
--   Collections_BBMRI_ES: datos de las colecciones bajado de BBMRI
 
 ```{r Trabajo_previo}
 # Trabajo previo a comenzar####
@@ -28,7 +21,8 @@ Actualizar los Excels (\*\*"..\Colecciones\_nuevas\Cosas de R"\*\*)
 paquetes <- c(
   "readxl",
   "writexl",
-   "openxlsx"
+  "openxlsx",
+  "rstudioapi"
 )
 faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
 
@@ -40,17 +34,11 @@ lapply(paquetes, library, character.only = TRUE)
 
 fecha <- format(Sys.time(), "%Y_%m_%d-%H_%M_%S")
 
-  ## Crear carpetas????
-
   ## Accesos a las carpetas
 
    ### Carpeta general
 
 carpeta <- "../"
-
-   ### Archivos subida PISCIIIBB
-
-archivos_subir <- list.files(path = paste0(carpeta, "Documentos subidos PISCIIIBB/"))
 
   ## Descargas 
 
@@ -66,13 +54,716 @@ obtener_descargas <- function() {
   }
 }
 
+
    ### Obtener el path de la carpeta de descargas
 
 downloads <- obtener_descargas()
 downloads <- paste0(downloads, "/")
+descargas <- list.files(downloads)
+
+
 ##########
+if (!dir.exists(paste0("../../", carpetas[1]))) {
+ # Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
+
+  file.remove(paste0(downloads, descargas[grepl("CollectionFacts", descargas)]))
+  file.remove(paste0(downloads, descargas[grepl("Collections", descargas)]))
+  file.remove(paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]))
+  file.remove(paste0(downloads, descargas[grepl("BBMRI_spain", descargas)]))
+  file.remove(paste0(downloads, descargas[grepl("mi-plantilla", descargas)]))
+
+
+  # Descargar los documentos de Biobanco, Facts y Collections
+
+  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/BBMRI_spain.xlsx")
+  Sys.sleep(1)
+
+  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
+  Sys.sleep(1)
+
+  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/CollectionFacts")
+  Sys.sleep(1)
+
+  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
+  Sys.sleep(1)
+  
+  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/mi-plantilla.docx")
+  Sys.sleep(1)
+
+  Sys.sleep(3)
+}
+
 
 ```
+
+
+
+
+
+# Crear carpetas y archivos previos si es necesario
+
+````{r}
+descargas <- list.files(downloads)
+
+carpetas <- c(
+  "Colecciones nuevas",
+  "Cosas de R",
+  "Documentos subidos PISCIIIBB",
+  "Documentos producidos",
+  "Informes estado del catalogo",
+  "Colecciones",
+  "Facts",
+  "Samples"
+)
+if (!dir.exists(paste0("../../", carpetas[1]))) {
+  dir.create(carpetas[1])
+  setwd(carpetas[1])
+getwd()
+  dir.create(carpetas[2])
+  dir.create(carpetas[3])
+  
+  file.rename(
+  from = "../pisciiibb2bbmri.Rmd", 
+  to =  paste0(carpetas[2], "/pisciiibb2bbmri.Rmd")
+  )
+
+  dir.create("Documentos producidos/Informes estado del catalogo", recursive = T)
+  dir.create("Documentos producidos/Colecciones/Colecciones bbmri solo", recursive = T)
+  dir.create("Documentos producidos/Colecciones/Colecciones problema", recursive = T)
+  dir.create("Documentos producidos/Colecciones/Colecciones subir", recursive = T)
+  dir.create("Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb", recursive = T)
+  dir.create("Documentos producidos/Colecciones/Informe de errores previos al tratamiento colecciones", recursive = T)
+  
+  dir.create("Documentos producidos/Facts/Facts problema", recursive = T)
+  dir.create("Documentos producidos/Facts/Facts subir", recursive = T)
+  dir.create("Documentos producidos/Facts/datos_completos_facts_pisciiibb", recursive = T)
+  dir.create("Documentos producidos/Facts/Informe de errores previos al tratamiento Facts", recursive = T)
+  
+  dir.create("Documentos producidos/Samples/datos_completos_samples_pisciiibb", recursive = T)
+  
+  
+  
+ 
+  
+  file.rename(
+  from = paste0(downloads, "BBMRI_spain.xlsx"), 
+  to =  paste0("Cosas de R/BBMRI_spain.xlsx")
+  )
+  Sys.sleep(1)
+
+
+  # Examinar los documentos que hay en descargas
+
+  descargas <- list.files(downloads)
+  if(any(grepl("Collections", descargas))){
+   if("Collections_BBMRI_ES.csv" %in% list.files())file.remove("Collections_BBMRI_ES.csv")
+   file.rename(
+    from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
+    to =  "Cosas de R/Collections_BBMRI_ES.csv"
+  )
+  }
+  Sys.sleep(1)
+
+  if(any(grepl("CollectionFacts", descargas))){
+   file.remove("CollectionFacts.csv")
+    file.rename(
+    from = paste0(downloads, descargas[grepl("CollectionFacts", descargas)]), 
+    to = paste0( "Cosas de R/CollectionFacts.csv")
+    )
+  }
+  Sys.sleep(1)
+
+
+  if(any(grepl("BBMRI-ES_Biobanks", descargas))){
+    file.remove("BBMRI-ES_Biobanks.xlsx")
+   file.rename(
+   from = paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]), 
+   to = paste0("Cosas de R/BBMRI_biobanks.xlsx")
+   )
+  }
+  Sys.sleep(1)
+  
+  if(any(grepl("mi-plantilla", descargas))){
+    file.remove("mi-plantilla.docx")
+    file.rename(
+      from = paste0(downloads, descargas[grepl("mi-plantilla.docx", descargas)]), 
+      to = paste0("Cosas de R/mi-plantilla.docx")
+    )
+    }
+  Sys.sleep(1)
+
+  
+  codigo_segundo_rmd <- r"[---
+output:
+  word_document:
+    df_print: kable
+    reference_docx: mi-plantilla.docx
+  html_document: default
+knit: (function(inputFile, encoding) {rmarkdown::render(inputFile, encoding = encoding, output_dir = "../Documentos producidos/Informes estado del catalogo/",
+  output_file = paste0("../Documentos producidos/Informes estado del catalogo/", "Estado de los catalogos ", format(Sys.time(), "%Y_%m_%d-%H_%M_%S"), ".docx"))}
+  )
+---
+
+
+```{r setup, include=FALSE}
+
+library(knitr)
+library(flextable)
+library(officer)
+library(magrittr)
+
+
+# 1. TUS COLORES PERSONALIZADOS
+COLOR_ENCABEZADO <- "#006289"
+COLOR_TEXTO_ENC  <- "#FFFFFF"
+COLOR_FILA_A     <- "#97b5cf"
+COLOR_FILA_B     <- "#FFFFFF"
+COLOR_BORDES     <- "#BDC3C7"
+
+# 2. CONFIGURACIÓN GLOBAL ESTRICTA DE FLEXTABLE (Desactiva tipos de datos)
+set_flextable_defaults(
+  font.name = "Arial",
+  font.size = 10,
+  theme_fun = function(x) {
+    x %>%
+      theme_zebra(odd_body = COLOR_FILA_A, even_body = COLOR_FILA_B) %>%
+      bg(bg = COLOR_ENCABEZADO, part = "header") %>%
+      color(color = COLOR_TEXTO_ENC, part = "header") %>%
+      bold(bold = TRUE, part = "header") %>%
+      border_remove() %>%
+      hline_top(border = fp_border(color = COLOR_ENCABEZADO, width = 2), part = "header") %>%
+      hline_bottom(border = fp_border(color = COLOR_BORDES, width = 1), part = "body") %>%
+      align(align = "center", part = "all")
+  }
+)
+
+# 3. FILTRO DE SEGURIDAD AVANZADO (Fuerza eliminación de metadatos y ajusta ancho)
+impresor_seguro <- function(x, ...) {
+  if (is.data.frame(x)) {
+    # Eliminar metadatos de clases para forzar una tabla limpia
+    attr(x, "pandas_type") <- NULL
+    class(x) <- "data.frame"
+    
+    # Crear la tabla indicando explícitamente que NO muestre tipos de datos alternos
+    ft <- qflextable(x) %>%
+      # Forzar a que la tabla se ajuste exactamente al ancho de la página de Word
+      set_table_properties(layout = "autofit", width = 1)
+    
+    knitr::knit_print(ft, ...)
+  } else {
+    knitr::knit_print(x, ...)
+  }
+}
+
+# 4. DESACTIVAR LA IMPRESIÓN MIGRADA DE TIBBLE EN KNITR
+options(tibble.print_max = Inf)
+opts_chunk$set(render = impresor_seguro, comment = "", echo = T)
+```
+
+# INFORME: ESTADO DEL CATALOGO `r format(Sys.time(), '%d-%m-%Y %H:%M')`
+
+```{r, include=FALSE}
+
+fecha <- format(Sys.time(), "%Y_%m_%d-%H_%M_%S")
+
+library(utils)
+
+
+## Cargar paquetes
+
+paquetes <- c(
+  "readxl",
+  "writexl",
+   "openxlsx"
+)
+faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
+
+if(length(faltantes) != 0) install.packages(faltantes)
+
+lapply(paquetes, library, character.only = TRUE)
+
+# Cargar datos para analizar
+
+carpeta <- "../"
+
+# Funcion para obtener la carpeta de descargas en cualquier ordenador
+
+obtener_descargas <- function() {
+  if (.Platform$OS.type == "windows") {
+    # Lee la variable de entorno del usuario en Windows
+    return(file.path(Sys.getenv("USERPROFILE"), "Downloads"))
+  } else {
+    # Funciona para Linux y macOS
+    return(file.path("~", "Downloads"))
+  }
+}
+
+# Ejecutar la función
+
+downloads <- obtener_descargas()
+
+# Descargas con /
+
+downloads <- paste0(downloads, "/")
+
+# Todos los documentos que hay en descargas
+
+descargas <- list.files(downloads)
+
+# Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
+
+file.remove(paste0(downloads, descargas[grepl("CollectionFacts", descargas)]))
+file.remove(paste0(downloads, descargas[grepl("Collections", descargas)]))
+file.remove(paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]))
+
+
+# Descargar los documentos de Biobanco, Facts y Collections
+
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/CollectionFacts")
+browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
+
+Sys.sleep(5)
+
+# Examinar los documentos que hay en descargas
+
+descargas <- list.files(downloads)
+if(any(grepl("Collections", descargas))){
+  if("Collections_BBMRI_ES.csv" %in% list.files())file.remove("Collections_BBMRI_ES.csv")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
+  to =  "Collections_BBMRI_ES.csv"
+)
+}
+if(any(grepl("CollectionFacts", descargas))){
+  file.remove("CollectionFacts.csv")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("CollectionFacts", descargas)]), 
+  to = paste0( "CollectionFacts.csv")
+)
+}
+
+if(any(grepl("BBMRI-ES_Biobanks", descargas))){
+  file.remove("BBMRI-ES_Biobanks.xlsx")
+  file.rename(
+  from = paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]), 
+  to = paste0("BBMRI_biobanks.xlsx")
+)
+}
+
+
+bbmri_col_1 <- read.csv("Collections_BBMRI_ES.csv")
+
+
+    #### archivo de bbmri de los facts
+
+bbmri_facts <- read.csv("CollectionFacts.csv")
+
+    #### archivo de bbmri de los biobancos
+
+bbmri_bio <- read_excel("BBMRI_biobanks.xlsx")
+bbmri_bio_activos <- bbmri_bio[bbmri_bio$withdrawn == "false",]
+
+### Archivo de las conversiones
+
+conversion <- read_excel("BBMRI_spain.xlsx")
+
+Documentos_producidos <- paste0(carpeta, "Documentos producidos/")
+
+# Subidas
+
+subida <- paste0(Documentos_producidos,"Colecciones/Colecciones subir/")
+
+archivo_col_subidas <- paste0(subida, sort(list.files(path = subida), decreasing = T)[1])
+
+pisciiibb_col_subidas <- read_excel(archivo_col_subidas)
+
+# Problemas
+
+problemas <- paste0(Documentos_producidos,"Colecciones/Colecciones problema/")
+
+archivo_col_problemas <- paste0(problemas, sort(list.files(path = problemas), decreasing = T)[1])
+
+pisciiibb_col_problemas <- read_excel(archivo_col_problemas, sheet = "Collections")
+
+pisciiibb_col_problemas_resumen <- read_excel(archivo_col_problemas, sheet = "Errores")
+
+# Juntar todos las colecciones
+
+pisciiibb_col <- rbind(pisciiibb_col_subidas, pisciiibb_col_problemas)
+
+# Backup
+
+backup <- paste0(Documentos_producidos,"Colecciones/datos_completos_coleccion_pisciiibb/")
+
+archivo_col_backup <- paste0(backup, sort(list.files(path = backup), decreasing = T)[1])
+
+bruto <- read_excel(archivo_col_backup)
+
+```
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+################ Busqueda de colecciones que estan en bbmri y no estan en pisciiibb y que no deberian estar en bbmri
+
+pisciiibb_t <- sort(table(pisciiibb_col_subidas$biobank))
+pisciiibb_t <- pisciiibb_t[order(names(pisciiibb_t))]
+bbmri_t <- table(bbmri_col_1$biobank)
+bbmri_t <- bbmri_t[order(names(bbmri_t))]
+bbmri_solo <- bbmri_col_1[!bbmri_col_1$id %in% pisciiibb_col_subidas$id,]
+bbmri_solo <- bbmri_solo[order(bbmri_solo$id),names(bbmri_solo) != "facts"]
+bbmri_solo$withdrawn <- "true"
+
+write_xlsx(x = list("Collections" = bbmri_solo), path = paste0(carpeta, "Documentos producidos/", "bbmri_solo_", fecha, ".xlsx"))
+write_xlsx(x = list("Collections" = bbmri_solo), path = paste0(carpeta, "Documentos producidos/Colecciones/Colecciones bbmri solo/", "bbmri_solo_", fecha, ".xlsx"))
+
+bbmri_col <- bbmri_col_1[bbmri_col_1$withdrawn == "false" & !bbmri_col_1$id %in% bbmri_solo$id,]
+```
+
+
+
+## Colecciones
+
+### BBMRI
+
+```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
+ruta_archivo <- "BBMRI_Collections.xlsx"
+cat(paste0("[Colecciones que estan en BBMRI](", ruta_archivo, ")"))
+```
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_bbmri <- nrow(bbmri_col)
+cat("Número de colecciones que hay:", n_col_bbmri )
+
+# Cuantos biobancos tienen colecciones
+n_bb_bbmri <- length(unique(bbmri_col$biobank))
+cat("Número de Biobancos que tienen colecciones:", n_bb_bbmri)
+
+# Cuantas colecciones tiene cada biobanco
+cat("Número de colecciones que tiene cada biobanco:")
+n_col_bb_bbmri <- table(bbmri_col$biobank)
+plot(n_col_bb_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_bb_bbmri <- data.frame(N = 1:nrow(n_col_bb_bbmri),n_col_bb_bbmri)
+names(n_col_bb_bbmri) <- c("Nº", "Biobancos", "N_Colecciones")
+cat("\n\n")
+n_col_bb_bbmri
+
+# Cuantas colecciones por Type
+cat("Número de colecciones que hay de cada Type:")
+n_col_type_bbmri <- table(unlist(strsplit(bbmri_col$type, ",")))
+plot(n_col_type_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_type_bbmri <- as.data.frame(n_col_type_bbmri)
+names(n_col_type_bbmri) <- c("Type", "N_Colecciones")
+cat("\n\n")
+n_col_type_bbmri
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+cat("Número de colecciones que hay de cada Data_categories:")
+n_col_data_cat_bbmri <- table(unlist(strsplit(bbmri_col$data_categories, ",")))
+plot(n_col_data_cat_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_data_cat_bbmri <- as.data.frame(n_col_data_cat_bbmri)
+names(n_col_data_cat_bbmri) <- c("data_categories", "N_Colecciones")
+cat("\n\n")
+n_col_data_cat_bbmri
+
+# Cuantas colecciones por order_of_magnitude
+cat("Número de colecciones que hay de cada order_of_magnitude:")
+n_col_magnitude_bbmri <- table(bbmri_col$order_of_magnitude)
+names(n_col_magnitude_bbmri) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_bbmri)]
+plot(n_col_magnitude_bbmri, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
+n_col_magnitude_bbmri <- as.data.frame(n_col_magnitude_bbmri)
+names(n_col_magnitude_bbmri) <- c("order_of_magnitude", "N_Colecciones")
+cat("\n\n")
+n_col_magnitude_bbmri
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_bbmri <- length(bbmri_col$diagnosis_available[!bbmri_col$diagnosis_available == ""])
+cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_bbmri)
+
+# Cuantas colecciones por Materials
+
+cat("Número de colecciones que hay de cada material:")
+n_col_materials_bbmri <- table(unlist(strsplit(bbmri_col$materials, ",")))
+plot(n_col_materials_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_materials_bbmri <- as.data.frame(n_col_materials_bbmri)
+names(n_col_materials_bbmri) <- c("Materials", "N_Colecciones")
+cat("\n\n")
+n_col_materials_bbmri
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_bbmri <- length(bbmri_col$access_fee[!bbmri_col$access_fee == ""])
+cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_bbmri)
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_bbmri <- length(bbmri_col$access_joint_project[!bbmri_col$access_joint_project == ""])
+cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_bbmri)
+
+# Cuantas colecciones collaboration_commercial
+n_col_collab_commer_bbmri <- length(na.omit(bbmri_col$collaboration_commercial[bbmri_col$collaboration_commercial == "true"]))
+cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_bbmri)
+
+# Cuantas colecciones collaboration_non_for_profit
+n_col_collab_n_prof_bbmri <- length(na.omit(bbmri_col$collaboration_non_for_profit[bbmri_col$collaboration_non_for_profit == "true"]))
+cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_bbmri)
+
+
+```
+
+
+### PISCIIIBB
+
+```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
+ruta_archivo <- paste0("../Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb/", sort(list.files(path = "../Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb/"))[1])
+cat(paste0("[Colecciones que estan en PISCIIIBB](", ruta_archivo, ")"))
+```
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb <- nrow(pisciiibb_col)
+cat("Número de colecciones que hay:", n_col_pisciiibb )
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
+cat("Número de Biobancos que tienen colecciones:", n_bb_pisciiibb)
+
+# Cuantas colecciones tiene cada biobanco
+cat("Número de colecciones que tiene cada biobanco:")
+n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
+plot(n_col_bb_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_bb_pisciiibb <- data.frame(N = 1:nrow(n_col_bb_pisciiibb), n_col_bb_pisciiibb)
+names(n_col_bb_pisciiibb) <- c("Nº", "Biobancos", "N_Colecciones")
+cat("\n\n")
+n_col_bb_pisciiibb
+
+# Cuantas colecciones por categoria
+cat("Número de colecciones que hay de cada Disease group (categories):")
+n_col_categories_pisciiibb <- table(unlist(strsplit(bruto$`Disease group (categories)`, ",")))
+plot(n_col_categories_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_categories_pisciiibb <- as.data.frame(n_col_categories_pisciiibb)
+names(n_col_categories_pisciiibb) <- c("categories", "N_Colecciones")
+cat("\n\n")
+n_col_categories_pisciiibb
+
+# Cuantas colecciones por Type
+cat("Número de colecciones que hay de cada Type:")
+n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
+plot(n_col_type_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_type_pisciiibb <- as.data.frame(n_col_type_pisciiibb)
+names(n_col_type_pisciiibb) <- c("Type", "N_Colecciones")
+cat("\n\n")
+n_col_type_pisciiibb
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+cat("Número de colecciones que hay de cada Data_categories:")
+n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
+plot(n_col_data_cat_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_data_cat_pisciiibb <- as.data.frame(n_col_data_cat_pisciiibb)
+names(n_col_data_cat_pisciiibb) <- c("data_categories", "N_Colecciones")
+cat("\n\n")
+n_col_data_cat_pisciiibb
+
+# Cuantas colecciones por order_of_magnitude
+cat("Número de colecciones que hay de cada order_of_magnitude:")
+n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
+names(n_col_magnitude_pisciiibb) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_pisciiibb)]
+plot(n_col_magnitude_pisciiibb, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
+n_col_magnitude_pisciiibb <- as.data.frame(n_col_magnitude_pisciiibb)
+names(n_col_magnitude_pisciiibb) <- c("order_of_magnitude", "N_Colecciones")
+cat("\n\n")
+n_col_magnitude_pisciiibb
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
+cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_pisciiibb)
+
+# Cuantas colecciones por Materials
+
+cat("Número de colecciones que hay de cada material:")
+n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
+plot(n_col_materials_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
+n_col_materials_pisciiibb <- as.data.frame(n_col_materials_pisciiibb)
+names(n_col_materials_pisciiibb) <- c("Materials", "N_Colecciones")
+cat("\n\n")
+n_col_materials_pisciiibb
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee))
+cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_pisciiibb)
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project))
+cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_pisciiibb)
+
+# Cuantas colecciones collaboration_commercial
+n_col_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
+cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_pisciiibb)
+
+# Cuantas colecciones collaboration_non_for_profit
+n_col_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
+cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_pisciiibb)
+
+```
+
+
+
+
+
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb <- nrow(pisciiibb_col)
+
+# Cuantas colecciones tiene cada biobanco
+n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
+
+# Cuantas colecciones por Type
+n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
+
+# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
+
+# Cuantas colecciones por order_of_magnitude
+n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
+
+# Cuantas colecciones tienen diagnosis_available
+n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
+
+# Cuantas colecciones por Materials
+n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
+
+# Cuantas colecciones access_fee
+n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee[!pisciiibb_col$access_fee == ""]))
+
+# Cuantas colecciones access_joint_project
+n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project[!pisciiibb_col$access_joint_project == ""]))
+
+# BIOBANCOS
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
+
+# Que biobancos tiene colecciones
+bb_w_col_pisciiibb <- sort(unique(pisciiibb_col$biobank))
+
+# Cuantos biobancos collaboration_commercial
+n_bb_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
+
+# Cuantas biobancos collaboration_non_for_profit
+n_bb_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
+  
+```
+
+
+#### PISCIIIBB incidencias
+
+```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
+ruta_archivo <- paste0("../Documentos producidos/Colecciones/Colecciones problema/", sort(list.files(path = "../Documentos producidos/Colecciones/Colecciones problema/"))[1])
+cat(paste0("[Biobancos que tienen alguna incidencia y tipos de incidencia](", ruta_archivo, ")"))
+```
+
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# Que biobancos tienen colecciones con incidencias
+incidencia_bb <- unique(pisciiibb_col_problemas_resumen[,c(1,3)])
+aggregate(Comentario ~ biobank, data = incidencia_bb, FUN = function(x) paste(unique(unlist(strsplit(x, ", "))), collapse = ", "))
+```
+
+
+
+```{r , echo=  FALSE, message = FALSE, warning=FALSE}
+# COLECCIONES
+
+# Cuantas colecciones
+n_col_pisciiibb_incid <- nrow(pisciiibb_col_problemas)
+
+# Cuantas colecciones tiene cada biobanco
+n_col_bb_pisciiibb_incid <- table(pisciiibb_col_problemas$biobank)
+
+# # Cuantas colecciones por Type
+# n_col_type_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$type, ",")))
+# 
+# # Cuantas colecciones hay con los diferentes tipos de datos Data_categories
+# n_col_data_cat_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$data_categories, ",")))
+# 
+# # Cuantas colecciones por order_of_magnitude
+# n_col_magnitude_pisciiibb_incid <- table(pisciiibb_col_problemas$order_of_magnitude)
+# 
+# # Cuantas colecciones tienen diagnosis_available
+# n_col_diagnosis_pisciiibb_incid <- length(pisciiibb_col_problemas$diagnosis_available[!is.na(pisciiibb_col_problemas$diagnosis_available)])
+# 
+# # Cuantas colecciones por Materials
+# n_col_materials_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$materials, ",")))
+# 
+# # Cuantas colecciones access_fee
+# n_bb_acc_fee_pisciiibb_incid <- length(pisciiibb_col_problemas$access_fee[!pisciiibb_col_problemas$access_fee == ""])
+# 
+# # Cuantas colecciones access_joint_project
+# n_bb_acc_join_p_pisciiibb_incid <- length(pisciiibb_col_problemas$access_joint_project[!pisciiibb_col_problemas$access_joint_project == ""])
+
+# BIOBANCOS
+
+# Cuantos biobancos tienen colecciones
+n_bb_pisciiibb_incid <- length(unique(pisciiibb_col_problemas$biobank))
+
+# Que biobancos tiene colecciones
+bb_w_col_pisciiibb_incid <- sort(unique(pisciiibb_col_problemas$biobank))
+
+# # Cuantos biobancos collaboration_commercial
+# n_bb_collab_commer_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_commercial[bbmri_bio$collaboration_commercial == "TRUE"]))
+# 
+# # Cuantas biobancos collaboration_non_for_profit
+# n_bb_collab_n_prof_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_non_for_profit[bbmri_bio$collaboration_non_for_profit == "TRUE"]))
+
+```
+
+  
+  ]"
+  
+  writeLines(codigo_segundo_rmd, con = "Cosas de R/Estado_Catalogos.Rmd")
+  
+  # 1. Obtén el identificador (ID) de la pestaña actual antes de cerrarla
+  id_pestana_actual <- rstudioapi::getSourceEditorContext()$id
+
+  # 2. (Opcional) Abre el segundo .Rmd que acabas de crear o el archivo ya movido
+  rstudioapi::navigateToFile("Cosas de R/pisciiibb2bbmri.Rmd")
+  
+  # 3. Pequeña pausa (2 segundos) para dar tiempo a que la nueva pestaña tome el foco
+  Sys.sleep(2)
+  
+  # 4. Ejecuta "Run All" en el archivo recién abierto
+  rstudioapi::executeCommand("executeAllCode")
+
+  # 5. Cierra la pestaña del primer archivo sin preguntar si quieres guardar
+  rstudioapi::documentClose(id = id_pestana_actual, save = FALSE)
+  stop("Ejecución finalizada tras cerrar el documento.", call. = FALSE)
+}
+
+
+````
+
+
+# COLECCIONES
+
+## Subir Excel de Collections y necesarios
+
+Actualizar los Excels (\*\*"..\Colecciones\_nuevas\Cosas de R"\*\*)
+
+-   BBMRI_biobanks.xlsx: datos de los biobancos bajado de BBMRI
+-   BBMRI_spain.xlsx: conversiones entre psciiibb y bbmri
+-   Collections_BBMRI_ES: datos de las colecciones bajado de BBMRI
+
+
 
 ```{r, include=FALSE #Este codigo se ejecuta pero no se ve ni sale su resultado}
 # COLECCIONES
@@ -95,6 +786,15 @@ biobancos_bajar <- conversion$excel[!is.na(conversion$excel)]
 
 enlaces <- conversion$url_bajada[conversion$excel %in% paste0(biobancos_bajar)]
 
+    #### Eliminar archivos bajados anteriormente de los biobancos (B.000)
+     ##### Todos los documentos que hay en descargas
+
+descargas <- list.files(downloads)
+
+     ##### Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
+
+file.remove(paste0(downloads, descargas[grepl("B.000", descargas)]))
+
     #### Bajada de los archivos (Abrir navegador y poner usuario y contraseña antes)
 
 for (i in enlaces) {
@@ -102,6 +802,8 @@ for (i in enlaces) {
   Sys.sleep(5)
 }
 Sys.sleep(10)
+
+    
    ### Importamos todos los archivos de BBMRI
     #### archivo de bbmri de las colecciones 
 
@@ -133,6 +835,11 @@ if(any(grepl("B.000", descargas))){
   to =  paste0(carpeta, "Documentos subidos PISCIIIBB/", df_merge$excel)
   )
 }
+
+#### Archivos subida PISCIIIBB
+
+archivos_subir <- list.files(path = paste0(carpeta, "Documentos subidos PISCIIIBB/"))
+
 
    ### Importamos todos los archivos de los biobancos
 
@@ -265,7 +972,7 @@ data_espacio <-
 
     #### Uso de valor no existente en el desplegable
 
-desplegable <- lapply(strsplit(datos_completos_coleccion$Data_categories, split = ";"), FUN = function(x) x %in% conversion$Data_categories_pisciiibb[1:16])
+desplegable <- lapply(strsplit(datos_completos_coleccion$Data_categories, split = ";"), FUN = function(x) x %in% conversion$Data_categories_pisciiibb[1:32])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 data_desplegable <-
@@ -1293,7 +2000,7 @@ strsplit(final_subir$id, ":collection:")[1]
 # for (i in 1:length(biobancos)) {
 #   subir <- final_subir[grepl(biobancos[i],final_subir$id),]
 #   write_xlsx(list("Collections" = subir), path =  paste0(path_excel, i , fecha, ".xlsx") ,col_names = T )
-# }
+# } 
 
 ```
 
@@ -1480,6 +2187,7 @@ final_facts$disease <- unlist(lapply(final_facts$disease, function(x) conversion
 # Last_update
 
 final_facts$last_update <- as.Date(as.numeric(final_facts$last_update), origin = "1899-12-30")
+final_facts$last_update[is.na(final_facts$last_update)] <- Sys.Date()
 
 
 ```
@@ -1525,7 +2233,7 @@ final_facts_problema$Comentario[duplicated(final_facts_problema$id) & !is.na(fin
 
 final_facts_subir <- final_facts[is.na(final_facts_problema$Comentario),]
 
-# final_facts_problemas <- final_facts_problema[!is.na(final_facts_problema$Comentario),c("biobancoid", "id", "Comentario")]
+final_facts_problemas <- final_facts_problema[!is.na(final_facts_problema$Comentario),c("biobancoid", "id", "Comentario")]
 final_facts_problema <- final_facts[!is.na(final_facts_problema$Comentario),]
 biobancos_facts_problema <- unique(final_facts_problema$biobancoid)
 biobancos_facts_con_alguna_subida <- unique(final_facts_subir$biobancoid)
@@ -1561,8 +2269,8 @@ write_xlsx(list("Facts" = final_facts_subir), path =  paste0(path_excel, "Facts_
 
 
 if(!length(as.vector(problema)) == 0) {
-  write_xlsx(list("Errores" = final_problemas, "Facts" = final_problema), path =   paste0(path_excel, "Facts/Facts problema/", "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
-   write_xlsx(list("Errores" = final_problemas, "Facts" = final_problema), path =   paste0(path_excel, "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
+  write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_facts_problema), path =   paste0(path_excel, "Facts/Facts problema/", "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
+   write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_problema), path =   paste0(path_excel, "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
 }
 
 ########################### Dividir por biobancos los facts para encontrar bugs
@@ -1785,189 +2493,7 @@ datos_completos_samples$`Year of birth` <- as.numeric(datos_completos_samples$`Y
 ## Guardamos copia de los datos crudos
 
 write_xlsx(x = list("Samples" = datos_completos_samples), path = paste0(carpeta, "Documentos producidos/Samples/datos_completos_samples_pisciiibb/samples_pisciii_", fecha, ".xlsx"))
+
+## Final 
 ```
 
-## Creando los Facts a partir de los Samples
-
-```{r}
-# if(nrow(datos_completos_samples) != 0) {
-#   sampling <- as.numeric(format(as.Date(as.numeric(datos_completos_samples$`Sampling date`), origin = "1899-12-30", tz = "Europe/Madrid"), "%Y"))
-#   years <- sampling - datos_completos_samples$`Year of birth`
-#   years_range <- years
-#   years_range[years_range >= 80] <- "Aged (>80 years)"
-#   years_range[years_range >= 2 & years_range <= 12] <- "Child (2-12 years)"
-#   years_range[years_range >= 13 & years_range <= 17] <- "Adolescent (13-17 years)"
-#   years_range[years_range >= 18 & years_range <= 24] <- "Young Adult (18-24 years)"
-#   years_range[years_range >= 25 & years_range <= 44] <- "Adult (25-44 years)"
-#   years_range[years_range >= 45 & years_range <= 64] <- "Middle-aged (45-64 years)"
-#   years_range[years_range >= 65 & years_range <= 79] <- "Aged (65-79 years)"
-# 
-#   # Crea una tabla de frecuencias
-#   resultado <- as.data.frame(table(datos_completos_samples$`Collection id.Internal code`, datos_completos_samples$Sex
-#                                  , years_range
-#                                  , datos_completos_samples$`Sample type`
-#                                  , datos_completos_samples$`diagnosis_available (SNOMED CT/ICD-10/ORPHA)`
-#                                  ), stringsAsFactors = F)
-#   resultado <- resultado[!resultado$Freq == 0,]
-#   names(resultado) <- c("collection", "sex", "age_range", "sample_type", "disease", "number_of_samples")
-#   id <- make.unique(as.vector(resultado$collection), sep = "_")
-# 
-#   resultado <- cbind(id, resultado, number_of_donors = NA, last_update = NA, mg_draft =NA)
-#   for (i in 1:nrow(resultado)) {
-#     resultado$collection[i] <- final$id[grepl(as.vector(resultado$collection[i]), final$id)]
-#     paso <- unlist(strsplit(resultado$collection[i], split = "bbmri-eric:ID:"))[2]
-#     paso <- unlist(strsplit(paso, split = ":"))
-#     resultado$id[i] <- paste0("bbmri-eric:factID:", paso[1], ":collection:", resultado$id[i])
-#   }
-#   ## Guardar datos en la pestaña Collections (date_of_upload)
-# 
-#   wb_samples <- loadWorkbook(paste0(carpeta,"Subidas/", "Colecciones.xlsx"))   # 1. Cargar el archivo tal como está (sin leer los datos a dataframes)
-#   addWorksheet(wb_samples, "Samples")
-#   writeData(wb_samples, sheet = "Samples", x = resultado, 
-#             , colNames = T)
-# 
-# # 4. Guardar
-# saveWorkbook(wb_samples, paste0(path_carpeta, "/Complete.xlsx"), overwrite = TRUE)
-# }
-
-
-```
-
-bbmri-eric:factID:ES_IdISBa:collection:TB_IdISBa
-
-```{r}
-# datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[c(101)]
-```
-
-Puede haber problemas con:
-
--   latitude
--   longitude
--   Network
--   diagnosis_available
--   facts \## No se como tendria que ir
-
-```{r}
-# Colecciones que no tienen todos los datos
-
-campos_obligatorios <- names(final)[c(1, 2, 4, 11, 15, 19, 20, 21)]
-final_obligatorio <- final[, campos_obligatorios]
-problema <- list()
-for (i in 1:ncol(final_obligatorio)) {
-  if(anyNA(final_obligatorio[,i])){
-        problema[[names(final_obligatorio[i])]] <- as.numeric(rownames(final_obligatorio)[unname(is.na(final_obligatorio)[,i])])
-  }
-  
-}
-problemas <- sort(unique(unname(unlist(problema))))
-final_problema <- cbind(final_obligatorio, Comentario = NA)
-for (i in 1:length(problema)) {
-  for (j in problema[[i]]) {
-    if(is.na(final_problema$Comentario[j])) {
-      final_problema$Comentario[j] <- names(problema[i])
-    }else{
-      final_problema$Comentario[j] <- paste0(final_problema$Comentario[j], ", ", names(problema[i]))
-    }
-  }
-  
-}
-final_subir <- final[is.na(final_problema$Comentario),]
-final_problema <- final_problema[!is.na(final_problema$Comentario),c("biobank", "name", "Comentario")]
-biobancos_problema <- unique(final_problema$biobank)
-
-
-```
-
-
-
-# Casos en los que han subido menos colecciones de las que hay en bbmri
-
-```{r}
-
-menos <- bbmri_col[!bbmri_col$id %in% final_subir$id,][bbmri_col$biobank %in% unique(subir$biobank)]
-table(menos$biobank)
-
-```
-
-```{r}
-clave <- "MDA"
-print(clave)
-conversion$name[grepl(unique(final$biobank[grepl(clave, final$id)]), conversion$id)]
-
-
-print(paste0("BBMRI =", length(bbmri_col$id[grepl(clave, bbmri_col$id)])))
-sort(bbmri_col$id[(grepl(clave, bbmri_col$id))])
-
-print(paste0("PISCIIIBB =", length(final$id[grepl(clave, final$id)])))
-sort(final$id[grepl(clave, final$id)])
-```
-
-# BBMRI
-
-## Colecciones
-
-```{r}
-sort(unique(bbmri_col$biobank))
-length(sort(unique(bbmri_col$biobank)))
-```
-
-## Facts
-
-```{r}
-sort(unique(unlist(lapply(strsplit(bbmri_facts$collection, ":collection:"), function(x) unlist(x[[1]])))))
-length(unique(unlist(lapply(strsplit(bbmri_facts$collection, ":collection:"), function(x) unlist(x[[1]])))))
-```
-
-```{r}
-table(sort(unlist(strsplit(bbmri_col$type, ","))))
-```
-
-## Colecciones + Facts
-
-```{r}
-sort(unique(bbmri_col$biobank))[sort(unique(bbmri_col$biobank)) %in% sort(unique(unlist(lapply(strsplit(bbmri_facts$collection, ":collection:"), function(x) unlist(x[[1]])))))]
-length(sort(unique(bbmri_col$biobank))[sort(unique(bbmri_col$biobank)) %in% sort(unique(unlist(lapply(strsplit(bbmri_facts$collection, ":collection:"), function(x) unlist(x[[1]])))))])
-```
-
-# PISCIIIBB
-
-## Colecciones
-
-```{r}
-
-sort(unique(final$biobank))
-length(sort(unique(final$biobank)))
-```
-
-## Facts
-
-```{r}
-sort(sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]]))))))
-length(sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]]))))))
-```
-
-## Colecciones + Facts
-
-```{r}
-sort(unique(final$biobank))[sort(unique(final$biobank)) %in% sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]])))))]
-length(sort(unique(final$biobank))[sort(unique(final$biobank)) %in% sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]])))))])
-```
-
-## Samples
-
-```{r}
-sort(sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]]))))))
-length(sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]]))))))
-```
-
-## Colecciones + Samples
-
-```{r}
-sort(unique(final$biobank))[sort(unique(final$biobank)) %in% sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]])))))]
-length(sort(unique(final$biobank))[sort(unique(final$biobank)) %in% sort(unique(unlist(lapply(strsplit(facts$collection, ":collection:"), function(x) unlist(x[[1]])))))])
-```
-
-```{r}
-length(sort(unique(datos_completos_samples$`Biobank Name`)))
-sort(unique(datos_completos_samples$`Biobank Name`))
-```
