@@ -1231,7 +1231,7 @@ infor[!infor == TRUE] <- FALSE
 infor[] <- lapply(infor, as.logical)
 
 infor <- info[rownames(infor[!rowSums(infor) == ncol(infor), ]), ]
-errores <- apply(infor[,3:33], 1, paste, collapse = "/")
+errores <- apply(infor[,c(1, 3:33)], 1, paste, collapse = "/")
 errores <- gsub("OK/", "", errores)
 errores <- gsub("/OK", "", errores)
 infor <- cbind(infor[, c(1,2)], errores)
