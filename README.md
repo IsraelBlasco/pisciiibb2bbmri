@@ -97,4 +97,3 @@ Se creará una nueva carpeta con todos los archivos y la estructura necesaria.
 | **Israel Blasco Ruano** |
 
 ## Licencia
-Este proyecto está bajo la **Licencia MIT**.
