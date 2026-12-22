@@ -13,7 +13,7 @@ Dado que los biobancos españoles cumplimentan una plantilla propia cuya estruct
 <img width="1920" height="1080" alt="Esquema del flujo de catálogos" src="https://github.com/user-attachments/assets/0d2c70e8-faa8-4aab-b59f-d9b0e587b5f5" />
 
 ## Características del ETL
-La ejecución del archivo `pisciiibb2bbmri.Rmd` en RStudio (pulsando en **Run All**):
+La ejecución del archivo `entorno_pisciiibb2bbmri.Rmd` en RStudio (pulsando en **Run All**):
 * Crea automáticamente la estructura del entorno de trabajo.
 * Descarga todos los archivos del BackOffice aportados por los biobancos.
 * Genera los archivos Excel compatibles con el Directorio BBMRI.
@@ -24,15 +24,15 @@ La ejecución del archivo `pisciiibb2bbmri.Rmd` en RStudio (pulsando en **Run Al
 Estas instrucciones te permitirán poner en marcha el proyecto en tu máquina local.
 
 ### Prerrequisitos 📋
-* **R y RStudio:** El archivo `pisciiibb2bbmri.Rmd` es un documento R Markdown diseñado para ejecutarse preferiblemente desde RStudio.
+* **R y RStudio:** El archivo `entorno_pisciiibb2bbmri.Rmd`, `pisciiibb2bbmri.Rmd` y `Estado_Catalogos.Rmd` son documentos R Markdown diseñado para ejecutarse preferiblemente desde RStudio.
 * **Credenciales de acceso:** Necesitarás cuentas con permisos de administrador tanto en el BackOffice de la PISCIIIBB como en el Directorio de BBMRI.
 
 ### Instalación 🔧
-Para preparar el entorno en tu ordenador, simplemente descarga el archivo `pisciiibb2bbmri.Rmd` y ejecútalo en RStudio.
+Para preparar el entorno en tu ordenador, simplemente descarga el archivo `entorno_pisciiibb2bbmri.Rmd` y ejecútalo en RStudio.
 
 <img width="339" height="429" alt="Ejecución en RStudio" src="https://github.com/user-attachments/assets/6fd008e0-0f2d-46a8-964f-58a2f0d8f85e" />
 
-La primera vez que lo ejecutes, se creará una nueva carpeta con toda la estructura necesaria, incluyendo una copia de trabajo de `pisciiibb2bbmri.Rmd`:
+Se creará una nueva carpeta con todos los archivos y la estructura necesaria.
 
 <img width="2000" height="1414" alt="Estructura de carpetas generada" src="https://github.com/user-attachments/assets/5297d2ba-809a-4fc7-be45-4407ca6687fb" />
 
@@ -49,14 +49,14 @@ La primera vez que lo ejecutes, se creará una nueva carpeta con toda la estruct
 
 ### Paso 1: Ejecución del ETL principal
 1. Accede a la carpeta `Cosas de R` (dentro de la carpeta general `Colecciones nuevas`) y abre `pisciiibb2bbmri.Rmd` en RStudio.
-2. Ejecuta todo el código (**Run All**) y espera a que finalice. Se generarán nuevos archivos (con el sufijo de fecha y hora `_aaaa_mm_dd-hh_mm_ss`) en las siguientes carpetas:
+2. Ejecuta todo el código (**Run All**) y espera a que finalice. Se descargarán los archivos subidos por los biobancos desde la PISCIIIBB y se generarán nuevos archivos (con el sufijo de fecha y hora `_aaaa_mm_dd-hh_mm_ss`) en las siguientes carpetas:
    * **`Documentos subidos PISCIIIBB`**: Contiene los archivos originales subidos por los biobancos.
    * **`Documentos producidos`**: Contiene una copia rápida de los Excel principales y las subcarpetas organizadas por categoría:
      * **Carpeta `Colecciones`:**
        * **Subcarpeta `Colecciones problema`:** contiene `Colecciones_problemas_aaaa_mm_dd-hh_mm_ss.xlsx` con las colecciones que no cumplen requisitos, dividido en dos pestañas:
          * `Errores`: solo tres campos (`biobank`, `name` de la colección y `Comentario` donde se encuentra el problema).
          * `Collections`: las colecciones en formato BBMRI que por algún motivo no cumplen requisitos.
-       * **Subcarpeta `Colecciones subir`:** contiene **`Colecciones_subir_aaaa_mm_dd-hh_mm_ss.xlsx`**, con las colecciones válidas en formato BBMRI listas para importar.
+       * **Subcarpeta `Colecciones subir`:** contiene **`Colecciones_subir_aaaa_mm_dd-hh_mm_ss.xlsx`**, con las colecciones válidas en formato BBMRI listas para cargar en el [directorio de BBMRI](https://directory.bbmri-eric.eu/BBMRI-ES/updownload).
        * **Subcarpeta `datos_completos_coleccion_pisciiibb`:** contiene `coleccion_pisciii_aaaa_mm_dd-hh_mm_ss.xlsx`, con la unificación de todas las colecciones en formato PISCIIIBB.
        * **Subcarpeta `Informe de errores previos al tratamiento colecciones`:** contiene `informe de errores previo al tratamiento_aaaa_mm_dd-hh_mm_ss.xlsx`, con incidencias más concretas detectadas en los datos brutos de PISCIIIBB.
      * **Carpeta `Facts`:**
@@ -64,7 +64,7 @@ La primera vez que lo ejecutes, se creará una nueva carpeta con toda la estruct
        * **Subcarpeta `Facts problema`:** contiene `Facts_problemas_aaaa_mm_dd-hh_mm_ss.xlsx` con los *facts* que no cumplen requisitos, dividido en dos pestañas:
          * `Errores`: solo tres campos (`biobank`, `id` del *fact* y `Comentario` donde se encuentra el problema).
          * `Facts`: los *facts* en formato BBMRI que por algún motivo no cumplen requisitos.
-       * **Subcarpeta `Facts subir`:** contiene **`Facts_subir_aaaa_mm_dd-hh_mm_ss.xlsx`**, con los *facts* válidos en formato BBMRI listos para importar.
+       * **Subcarpeta `Facts subir`:** contiene **`Facts_subir_aaaa_mm_dd-hh_mm_ss.xlsx`**, con los *facts* válidos en formato BBMRI listos para cargar en el [directorio de BBMRI](https://directory.bbmri-eric.eu/BBMRI-ES/updownload).
        * **Subcarpeta `Informe de errores previos al tratamiento Facts`:** contiene `informe de errores previo al tratamiento de los facts_aaaa_mm_dd-hh_mm_ss.xlsx`, con incidencias más concretas en los datos brutos de *facts*.
      * **Carpeta `Samples`:**
        * **Subcarpeta `datos_completos_samples_pisciiibb`:** contiene `samples_pisciii_aaaa_mm_dd-hh_mm_ss.xlsx`, con la unificación de todas las muestras (*samples*) en formato PISCIIIBB.
