@@ -1,8 +1,8 @@
 ---
 title: "Excel para subir a BBMRI Directory"
 output:
-  word_document: default
-  html_document: default
+word_document: default
+html_document: default
 date: "2026-03-09"
 ---
 
@@ -10,7 +10,7 @@ date: "2026-03-09"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-# Paquetes y trabajo previo
+# 1. Configuración
 
 
 ```{r Trabajo_previo}
@@ -19,10 +19,9 @@ knitr::opts_chunk$set(echo = TRUE)
 ## Cargar paquetes
 
 paquetes <- c(
-  "readxl",
-  "writexl",
-  "openxlsx",
-  "rstudioapi"
+"readxl",
+"writexl",
+"openxlsx"
 )
 faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
 
@@ -30,730 +29,52 @@ if(length(faltantes) != 0) install.packages(faltantes)
 
 lapply(paquetes, library, character.only = TRUE)
 
-  ## Marca de fecha y hora para carpetas
+## Marca de fecha y hora para carpetas
 
 fecha <- format(Sys.time(), "%Y_%m_%d-%H_%M_%S")
 
-  ## Accesos a las carpetas
+## Accesos a las carpetas
 
-   ### Carpeta general
+### Carpeta general
 
 carpeta <- "../"
 
-  ## Descargas 
+## Descargas 
 
-   ### Función para obtener la carpeta de descargas en cualquier ordenador
+### Función para obtener la carpeta de descargas en cualquier ordenador
 
 obtener_descargas <- function() {
-  if (.Platform$OS.type == "windows") {
-    # Lee la variable de entorno del usuario en Windows
-    return(file.path(Sys.getenv("USERPROFILE"), "Downloads"))
-  } else {
-    # Funciona para Linux y macOS
-    return(file.path("~", "Downloads"))
-  }
+if (.Platform$OS.type == "windows") {
+# Lee la variable de entorno del usuario en Windows
+return(file.path(Sys.getenv("USERPROFILE"), "Downloads"))
+} else {
+# Funciona para Linux y macOS
+return(file.path("~", "Downloads"))
+}
 }
 
 
-   ### Obtener el path de la carpeta de descargas
+### Obtener el path de la carpeta de descargas
 
 downloads <- obtener_descargas()
 downloads <- paste0(downloads, "/")
 descargas <- list.files(downloads)
 
-
-##########
-if (!dir.exists(paste0("../../", carpetas[1]))) {
- # Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
-
-  file.remove(paste0(downloads, descargas[grepl("CollectionFacts", descargas)]))
-  file.remove(paste0(downloads, descargas[grepl("Collections", descargas)]))
-  file.remove(paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]))
-  file.remove(paste0(downloads, descargas[grepl("BBMRI_spain", descargas)]))
-  file.remove(paste0(downloads, descargas[grepl("mi-plantilla", descargas)]))
-
-
-  # Descargar los documentos de Biobanco, Facts y Collections
-
-  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/BBMRI_spain.xlsx")
-  Sys.sleep(1)
-
-  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
-  Sys.sleep(1)
-
-  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/CollectionFacts")
-  Sys.sleep(1)
-
-  browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
-  Sys.sleep(1)
-  
-  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/mi-plantilla.docx")
-  Sys.sleep(1)
-
-  Sys.sleep(3)
-}
-
-
-```
-
-
-
-
-
-# Crear carpetas y archivos previos si es necesario
-
-````{r}
-descargas <- list.files(downloads)
+### Carpetas que se crearan
 
 carpetas <- c(
-  "Colecciones nuevas",
-  "Cosas de R",
-  "Documentos subidos PISCIIIBB",
-  "Documentos producidos",
-  "Informes estado del catalogo",
-  "Colecciones",
-  "Facts",
-  "Samples"
+"Colecciones nuevas",
+"Cosas de R",
+"Documentos subidos PISCIIIBB",
+"Documentos producidos",
+"Informes estado del catalogo",
+"Colecciones",
+"Facts",
+"Samples"
 )
-if (!dir.exists(paste0("../../", carpetas[1]))) {
-  dir.create(carpetas[1])
-  setwd(carpetas[1])
-getwd()
-  dir.create(carpetas[2])
-  dir.create(carpetas[3])
-  
-  file.rename(
-  from = "../pisciiibb2bbmri.Rmd", 
-  to =  paste0(carpetas[2], "/pisciiibb2bbmri.Rmd")
-  )
-
-  dir.create("Documentos producidos/Informes estado del catalogo", recursive = T)
-  dir.create("Documentos producidos/Colecciones/Colecciones bbmri solo", recursive = T)
-  dir.create("Documentos producidos/Colecciones/Colecciones problema", recursive = T)
-  dir.create("Documentos producidos/Colecciones/Colecciones subir", recursive = T)
-  dir.create("Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb", recursive = T)
-  dir.create("Documentos producidos/Colecciones/Informe de errores previos al tratamiento colecciones", recursive = T)
-  
-  dir.create("Documentos producidos/Facts/Facts problema", recursive = T)
-  dir.create("Documentos producidos/Facts/Facts subir", recursive = T)
-  dir.create("Documentos producidos/Facts/datos_completos_facts_pisciiibb", recursive = T)
-  dir.create("Documentos producidos/Facts/Informe de errores previos al tratamiento Facts", recursive = T)
-  
-  dir.create("Documentos producidos/Samples/datos_completos_samples_pisciiibb", recursive = T)
-  
-  
-  
- 
-  
-  file.rename(
-  from = paste0(downloads, "BBMRI_spain.xlsx"), 
-  to =  paste0("Cosas de R/BBMRI_spain.xlsx")
-  )
-  Sys.sleep(1)
-
-
-  # Examinar los documentos que hay en descargas
-
-  descargas <- list.files(downloads)
-  if(any(grepl("Collections", descargas))){
-   if("Collections_BBMRI_ES.csv" %in% list.files())file.remove("Collections_BBMRI_ES.csv")
-   file.rename(
-    from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
-    to =  "Cosas de R/Collections_BBMRI_ES.csv"
-  )
-  }
-  Sys.sleep(1)
-
-  if(any(grepl("CollectionFacts", descargas))){
-   file.remove("CollectionFacts.csv")
-    file.rename(
-    from = paste0(downloads, descargas[grepl("CollectionFacts", descargas)]), 
-    to = paste0( "Cosas de R/CollectionFacts.csv")
-    )
-  }
-  Sys.sleep(1)
-
-
-  if(any(grepl("BBMRI-ES_Biobanks", descargas))){
-    file.remove("BBMRI-ES_Biobanks.xlsx")
-   file.rename(
-   from = paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]), 
-   to = paste0("Cosas de R/BBMRI_biobanks.xlsx")
-   )
-  }
-  Sys.sleep(1)
-  
-  if(any(grepl("mi-plantilla", descargas))){
-    file.remove("mi-plantilla.docx")
-    file.rename(
-      from = paste0(downloads, descargas[grepl("mi-plantilla.docx", descargas)]), 
-      to = paste0("Cosas de R/mi-plantilla.docx")
-    )
-    }
-  Sys.sleep(1)
-
-  
-  codigo_segundo_rmd <- r"[---
-output:
-  word_document:
-    df_print: kable
-    reference_docx: mi-plantilla.docx
-  html_document: default
-knit: (function(inputFile, encoding) {rmarkdown::render(inputFile, encoding = encoding, output_dir = "../Documentos producidos/Informes estado del catalogo/",
-  output_file = paste0("../Documentos producidos/Informes estado del catalogo/", "Estado de los catalogos ", format(Sys.time(), "%Y_%m_%d-%H_%M_%S"), ".docx"))}
-  )
----
-
-
-```{r setup, include=FALSE}
-
-library(knitr)
-library(flextable)
-library(officer)
-library(magrittr)
-
-
-# 1. TUS COLORES PERSONALIZADOS
-COLOR_ENCABEZADO <- "#006289"
-COLOR_TEXTO_ENC  <- "#FFFFFF"
-COLOR_FILA_A     <- "#97b5cf"
-COLOR_FILA_B     <- "#FFFFFF"
-COLOR_BORDES     <- "#BDC3C7"
-
-# 2. CONFIGURACIÓN GLOBAL ESTRICTA DE FLEXTABLE (Desactiva tipos de datos)
-set_flextable_defaults(
-  font.name = "Arial",
-  font.size = 10,
-  theme_fun = function(x) {
-    x %>%
-      theme_zebra(odd_body = COLOR_FILA_A, even_body = COLOR_FILA_B) %>%
-      bg(bg = COLOR_ENCABEZADO, part = "header") %>%
-      color(color = COLOR_TEXTO_ENC, part = "header") %>%
-      bold(bold = TRUE, part = "header") %>%
-      border_remove() %>%
-      hline_top(border = fp_border(color = COLOR_ENCABEZADO, width = 2), part = "header") %>%
-      hline_bottom(border = fp_border(color = COLOR_BORDES, width = 1), part = "body") %>%
-      align(align = "center", part = "all")
-  }
-)
-
-# 3. FILTRO DE SEGURIDAD AVANZADO (Fuerza eliminación de metadatos y ajusta ancho)
-impresor_seguro <- function(x, ...) {
-  if (is.data.frame(x)) {
-    # Eliminar metadatos de clases para forzar una tabla limpia
-    attr(x, "pandas_type") <- NULL
-    class(x) <- "data.frame"
-    
-    # Crear la tabla indicando explícitamente que NO muestre tipos de datos alternos
-    ft <- qflextable(x) %>%
-      # Forzar a que la tabla se ajuste exactamente al ancho de la página de Word
-      set_table_properties(layout = "autofit", width = 1)
-    
-    knitr::knit_print(ft, ...)
-  } else {
-    knitr::knit_print(x, ...)
-  }
-}
-
-# 4. DESACTIVAR LA IMPRESIÓN MIGRADA DE TIBBLE EN KNITR
-options(tibble.print_max = Inf)
-opts_chunk$set(render = impresor_seguro, comment = "", echo = T)
 ```
 
-# INFORME: ESTADO DEL CATALOGO `r format(Sys.time(), '%d-%m-%Y %H:%M')`
-
-```{r, include=FALSE}
-
-fecha <- format(Sys.time(), "%Y_%m_%d-%H_%M_%S")
-
-library(utils)
-
-
-## Cargar paquetes
-
-paquetes <- c(
-  "readxl",
-  "writexl",
-   "openxlsx"
-)
-faltantes <- paquetes[!(paquetes %in% installed.packages()[,"Package"])]
-
-if(length(faltantes) != 0) install.packages(faltantes)
-
-lapply(paquetes, library, character.only = TRUE)
-
-# Cargar datos para analizar
-
-carpeta <- "../"
-
-# Funcion para obtener la carpeta de descargas en cualquier ordenador
-
-obtener_descargas <- function() {
-  if (.Platform$OS.type == "windows") {
-    # Lee la variable de entorno del usuario en Windows
-    return(file.path(Sys.getenv("USERPROFILE"), "Downloads"))
-  } else {
-    # Funciona para Linux y macOS
-    return(file.path("~", "Downloads"))
-  }
-}
-
-# Ejecutar la función
-
-downloads <- obtener_descargas()
-
-# Descargas con /
-
-downloads <- paste0(downloads, "/")
-
-# Todos los documentos que hay en descargas
-
-descargas <- list.files(downloads)
-
-# Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
-
-file.remove(paste0(downloads, descargas[grepl("CollectionFacts", descargas)]))
-file.remove(paste0(downloads, descargas[grepl("Collections", descargas)]))
-file.remove(paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]))
-
-
-# Descargar los documentos de Biobanco, Facts y Collections
-
-browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
-browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/CollectionFacts")
-browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
-
-Sys.sleep(5)
-
-# Examinar los documentos que hay en descargas
-
-descargas <- list.files(downloads)
-if(any(grepl("Collections", descargas))){
-  if("Collections_BBMRI_ES.csv" %in% list.files())file.remove("Collections_BBMRI_ES.csv")
-  file.rename(
-  from = paste0(downloads, descargas[grepl("Collections", descargas)]), 
-  to =  "Collections_BBMRI_ES.csv"
-)
-}
-if(any(grepl("CollectionFacts", descargas))){
-  file.remove("CollectionFacts.csv")
-  file.rename(
-  from = paste0(downloads, descargas[grepl("CollectionFacts", descargas)]), 
-  to = paste0( "CollectionFacts.csv")
-)
-}
-
-if(any(grepl("BBMRI-ES_Biobanks", descargas))){
-  file.remove("BBMRI-ES_Biobanks.xlsx")
-  file.rename(
-  from = paste0(downloads, descargas[grepl("BBMRI-ES_Biobanks", descargas)]), 
-  to = paste0("BBMRI_biobanks.xlsx")
-)
-}
-
-
-bbmri_col_1 <- read.csv("Collections_BBMRI_ES.csv")
-
-
-    #### archivo de bbmri de los facts
-
-bbmri_facts <- read.csv("CollectionFacts.csv")
-
-    #### archivo de bbmri de los biobancos
-
-bbmri_bio <- read_excel("BBMRI_biobanks.xlsx")
-bbmri_bio_activos <- bbmri_bio[bbmri_bio$withdrawn == "false",]
-
-### Archivo de las conversiones
-
-conversion <- read_excel("BBMRI_spain.xlsx")
-
-Documentos_producidos <- paste0(carpeta, "Documentos producidos/")
-
-# Subidas
-
-subida <- paste0(Documentos_producidos,"Colecciones/Colecciones subir/")
-
-archivo_col_subidas <- paste0(subida, sort(list.files(path = subida), decreasing = T)[1])
-
-pisciiibb_col_subidas <- read_excel(archivo_col_subidas)
-
-# Problemas
-
-problemas <- paste0(Documentos_producidos,"Colecciones/Colecciones problema/")
-
-archivo_col_problemas <- paste0(problemas, sort(list.files(path = problemas), decreasing = T)[1])
-
-pisciiibb_col_problemas <- read_excel(archivo_col_problemas, sheet = "Collections")
-
-pisciiibb_col_problemas_resumen <- read_excel(archivo_col_problemas, sheet = "Errores")
-
-# Juntar todos las colecciones
-
-pisciiibb_col <- rbind(pisciiibb_col_subidas, pisciiibb_col_problemas)
-
-# Backup
-
-backup <- paste0(Documentos_producidos,"Colecciones/datos_completos_coleccion_pisciiibb/")
-
-archivo_col_backup <- paste0(backup, sort(list.files(path = backup), decreasing = T)[1])
-
-bruto <- read_excel(archivo_col_backup)
-
-```
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-################ Busqueda de colecciones que estan en bbmri y no estan en pisciiibb y que no deberian estar en bbmri
-
-pisciiibb_t <- sort(table(pisciiibb_col_subidas$biobank))
-pisciiibb_t <- pisciiibb_t[order(names(pisciiibb_t))]
-bbmri_t <- table(bbmri_col_1$biobank)
-bbmri_t <- bbmri_t[order(names(bbmri_t))]
-bbmri_solo <- bbmri_col_1[!bbmri_col_1$id %in% pisciiibb_col_subidas$id,]
-bbmri_solo <- bbmri_solo[order(bbmri_solo$id),names(bbmri_solo) != "facts"]
-bbmri_solo$withdrawn <- "true"
-
-write_xlsx(x = list("Collections" = bbmri_solo), path = paste0(carpeta, "Documentos producidos/", "bbmri_solo_", fecha, ".xlsx"))
-write_xlsx(x = list("Collections" = bbmri_solo), path = paste0(carpeta, "Documentos producidos/Colecciones/Colecciones bbmri solo/", "bbmri_solo_", fecha, ".xlsx"))
-
-bbmri_col <- bbmri_col_1[bbmri_col_1$withdrawn == "false" & !bbmri_col_1$id %in% bbmri_solo$id,]
-```
-
-
-
-## Colecciones
-
-### BBMRI
-
-```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
-ruta_archivo <- "BBMRI_Collections.xlsx"
-cat(paste0("[Colecciones que estan en BBMRI](", ruta_archivo, ")"))
-```
-
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-# COLECCIONES
-
-# Cuantas colecciones
-n_col_bbmri <- nrow(bbmri_col)
-cat("Número de colecciones que hay:", n_col_bbmri )
-
-# Cuantos biobancos tienen colecciones
-n_bb_bbmri <- length(unique(bbmri_col$biobank))
-cat("Número de Biobancos que tienen colecciones:", n_bb_bbmri)
-
-# Cuantas colecciones tiene cada biobanco
-cat("Número de colecciones que tiene cada biobanco:")
-n_col_bb_bbmri <- table(bbmri_col$biobank)
-plot(n_col_bb_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_bb_bbmri <- data.frame(N = 1:nrow(n_col_bb_bbmri),n_col_bb_bbmri)
-names(n_col_bb_bbmri) <- c("Nº", "Biobancos", "N_Colecciones")
-cat("\n\n")
-n_col_bb_bbmri
-
-# Cuantas colecciones por Type
-cat("Número de colecciones que hay de cada Type:")
-n_col_type_bbmri <- table(unlist(strsplit(bbmri_col$type, ",")))
-plot(n_col_type_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_type_bbmri <- as.data.frame(n_col_type_bbmri)
-names(n_col_type_bbmri) <- c("Type", "N_Colecciones")
-cat("\n\n")
-n_col_type_bbmri
-
-# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
-cat("Número de colecciones que hay de cada Data_categories:")
-n_col_data_cat_bbmri <- table(unlist(strsplit(bbmri_col$data_categories, ",")))
-plot(n_col_data_cat_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_data_cat_bbmri <- as.data.frame(n_col_data_cat_bbmri)
-names(n_col_data_cat_bbmri) <- c("data_categories", "N_Colecciones")
-cat("\n\n")
-n_col_data_cat_bbmri
-
-# Cuantas colecciones por order_of_magnitude
-cat("Número de colecciones que hay de cada order_of_magnitude:")
-n_col_magnitude_bbmri <- table(bbmri_col$order_of_magnitude)
-names(n_col_magnitude_bbmri) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_bbmri)]
-plot(n_col_magnitude_bbmri, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
-n_col_magnitude_bbmri <- as.data.frame(n_col_magnitude_bbmri)
-names(n_col_magnitude_bbmri) <- c("order_of_magnitude", "N_Colecciones")
-cat("\n\n")
-n_col_magnitude_bbmri
-
-# Cuantas colecciones tienen diagnosis_available
-n_col_diagnosis_bbmri <- length(bbmri_col$diagnosis_available[!bbmri_col$diagnosis_available == ""])
-cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_bbmri)
-
-# Cuantas colecciones por Materials
-
-cat("Número de colecciones que hay de cada material:")
-n_col_materials_bbmri <- table(unlist(strsplit(bbmri_col$materials, ",")))
-plot(n_col_materials_bbmri, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_materials_bbmri <- as.data.frame(n_col_materials_bbmri)
-names(n_col_materials_bbmri) <- c("Materials", "N_Colecciones")
-cat("\n\n")
-n_col_materials_bbmri
-
-# Cuantas colecciones access_fee
-n_col_acc_fee_bbmri <- length(bbmri_col$access_fee[!bbmri_col$access_fee == ""])
-cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_bbmri)
-
-# Cuantas colecciones access_joint_project
-n_col_acc_join_p_bbmri <- length(bbmri_col$access_joint_project[!bbmri_col$access_joint_project == ""])
-cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_bbmri)
-
-# Cuantas colecciones collaboration_commercial
-n_col_collab_commer_bbmri <- length(na.omit(bbmri_col$collaboration_commercial[bbmri_col$collaboration_commercial == "true"]))
-cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_bbmri)
-
-# Cuantas colecciones collaboration_non_for_profit
-n_col_collab_n_prof_bbmri <- length(na.omit(bbmri_col$collaboration_non_for_profit[bbmri_col$collaboration_non_for_profit == "true"]))
-cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_bbmri)
-
-
-```
-
-
-### PISCIIIBB
-
-```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
-ruta_archivo <- paste0("../Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb/", sort(list.files(path = "../Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb/"))[1])
-cat(paste0("[Colecciones que estan en PISCIIIBB](", ruta_archivo, ")"))
-```
-
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-# COLECCIONES
-
-# Cuantas colecciones
-n_col_pisciiibb <- nrow(pisciiibb_col)
-cat("Número de colecciones que hay:", n_col_pisciiibb )
-
-# Cuantos biobancos tienen colecciones
-n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
-cat("Número de Biobancos que tienen colecciones:", n_bb_pisciiibb)
-
-# Cuantas colecciones tiene cada biobanco
-cat("Número de colecciones que tiene cada biobanco:")
-n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
-plot(n_col_bb_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_bb_pisciiibb <- data.frame(N = 1:nrow(n_col_bb_pisciiibb), n_col_bb_pisciiibb)
-names(n_col_bb_pisciiibb) <- c("Nº", "Biobancos", "N_Colecciones")
-cat("\n\n")
-n_col_bb_pisciiibb
-
-# Cuantas colecciones por categoria
-cat("Número de colecciones que hay de cada Disease group (categories):")
-n_col_categories_pisciiibb <- table(unlist(strsplit(bruto$`Disease group (categories)`, ",")))
-plot(n_col_categories_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_categories_pisciiibb <- as.data.frame(n_col_categories_pisciiibb)
-names(n_col_categories_pisciiibb) <- c("categories", "N_Colecciones")
-cat("\n\n")
-n_col_categories_pisciiibb
-
-# Cuantas colecciones por Type
-cat("Número de colecciones que hay de cada Type:")
-n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
-plot(n_col_type_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_type_pisciiibb <- as.data.frame(n_col_type_pisciiibb)
-names(n_col_type_pisciiibb) <- c("Type", "N_Colecciones")
-cat("\n\n")
-n_col_type_pisciiibb
-
-# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
-cat("Número de colecciones que hay de cada Data_categories:")
-n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
-plot(n_col_data_cat_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_data_cat_pisciiibb <- as.data.frame(n_col_data_cat_pisciiibb)
-names(n_col_data_cat_pisciiibb) <- c("data_categories", "N_Colecciones")
-cat("\n\n")
-n_col_data_cat_pisciiibb
-
-# Cuantas colecciones por order_of_magnitude
-cat("Número de colecciones que hay de cada order_of_magnitude:")
-n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
-names(n_col_magnitude_pisciiibb) <- conversion$magnitud_pisciiibb[1:length(n_col_magnitude_pisciiibb)]
-plot(n_col_magnitude_pisciiibb, las = 1, cex.axis = 0.4, ylab = "Nº Colecciones")
-n_col_magnitude_pisciiibb <- as.data.frame(n_col_magnitude_pisciiibb)
-names(n_col_magnitude_pisciiibb) <- c("order_of_magnitude", "N_Colecciones")
-cat("\n\n")
-n_col_magnitude_pisciiibb
-
-# Cuantas colecciones tienen diagnosis_available
-n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
-cat("Número de colecciones que tienes uno o más valores de diagnosis_available:", n_col_diagnosis_pisciiibb)
-
-# Cuantas colecciones por Materials
-
-cat("Número de colecciones que hay de cada material:")
-n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
-plot(n_col_materials_pisciiibb, las = 2, cex.axis = 0.6, ylab = "Nº Colecciones")
-n_col_materials_pisciiibb <- as.data.frame(n_col_materials_pisciiibb)
-names(n_col_materials_pisciiibb) <- c("Materials", "N_Colecciones")
-cat("\n\n")
-n_col_materials_pisciiibb
-
-# Cuantas colecciones access_fee
-n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee))
-cat("Número de colecciones que tienen access_fee:", n_col_acc_fee_pisciiibb)
-
-# Cuantas colecciones access_joint_project
-n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project))
-cat("Número de colecciones que tienen access_joint_project:", n_col_acc_join_p_pisciiibb)
-
-# Cuantas colecciones collaboration_commercial
-n_col_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
-cat("Número de colecciones que tienen collaboration_commercial:", n_col_collab_commer_pisciiibb)
-
-# Cuantas colecciones collaboration_non_for_profit
-n_col_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
-cat("Número de colecciones que tienen collaboration_non_for_profit:", n_col_collab_n_prof_pisciiibb)
-
-```
-
-
-
-
-
-
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-
-# COLECCIONES
-
-# Cuantas colecciones
-n_col_pisciiibb <- nrow(pisciiibb_col)
-
-# Cuantas colecciones tiene cada biobanco
-n_col_bb_pisciiibb <- table(pisciiibb_col$biobank)
-
-# Cuantas colecciones por Type
-n_col_type_pisciiibb <- table(unlist(strsplit(pisciiibb_col$type, ",")))
-
-# Cuantas colecciones hay con los diferentes tipos de datos Data_categories
-n_col_data_cat_pisciiibb <- table(unlist(strsplit(pisciiibb_col$data_categories, ",")))
-
-# Cuantas colecciones por order_of_magnitude
-n_col_magnitude_pisciiibb <- table(pisciiibb_col$order_of_magnitude)
-
-# Cuantas colecciones tienen diagnosis_available
-n_col_diagnosis_pisciiibb <- length(na.omit(pisciiibb_col$diagnosis_available))
-
-# Cuantas colecciones por Materials
-n_col_materials_pisciiibb <- table(unlist(strsplit(pisciiibb_col$materials, ",")))
-
-# Cuantas colecciones access_fee
-n_col_acc_fee_pisciiibb <- length(na.omit(pisciiibb_col$access_fee[!pisciiibb_col$access_fee == ""]))
-
-# Cuantas colecciones access_joint_project
-n_col_acc_join_p_pisciiibb <- length(na.omit(pisciiibb_col$access_joint_project[!pisciiibb_col$access_joint_project == ""]))
-
-# BIOBANCOS
-
-# Cuantos biobancos tienen colecciones
-n_bb_pisciiibb <- length(unique(pisciiibb_col$biobank))
-
-# Que biobancos tiene colecciones
-bb_w_col_pisciiibb <- sort(unique(pisciiibb_col$biobank))
-
-# Cuantos biobancos collaboration_commercial
-n_bb_collab_commer_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_commercial[pisciiibb_col$collaboration_commercial == "TRUE"]))
-
-# Cuantas biobancos collaboration_non_for_profit
-n_bb_collab_n_prof_pisciiibb <- length(na.omit(pisciiibb_col$collaboration_non_for_profit[pisciiibb_col$collaboration_non_for_profit == "TRUE"]))
-  
-```
-
-
-#### PISCIIIBB incidencias
-
-```{r results='asis', echo=  FALSE, message = FALSE, warning=FALSE }
-ruta_archivo <- paste0("../Documentos producidos/Colecciones/Colecciones problema/", sort(list.files(path = "../Documentos producidos/Colecciones/Colecciones problema/"))[1])
-cat(paste0("[Biobancos que tienen alguna incidencia y tipos de incidencia](", ruta_archivo, ")"))
-```
-
-
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-# Que biobancos tienen colecciones con incidencias
-incidencia_bb <- unique(pisciiibb_col_problemas_resumen[,c(1,3)])
-aggregate(Comentario ~ biobank, data = incidencia_bb, FUN = function(x) paste(unique(unlist(strsplit(x, ", "))), collapse = ", "))
-```
-
-
-
-```{r , echo=  FALSE, message = FALSE, warning=FALSE}
-# COLECCIONES
-
-# Cuantas colecciones
-n_col_pisciiibb_incid <- nrow(pisciiibb_col_problemas)
-
-# Cuantas colecciones tiene cada biobanco
-n_col_bb_pisciiibb_incid <- table(pisciiibb_col_problemas$biobank)
-
-# # Cuantas colecciones por Type
-# n_col_type_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$type, ",")))
-# 
-# # Cuantas colecciones hay con los diferentes tipos de datos Data_categories
-# n_col_data_cat_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$data_categories, ",")))
-# 
-# # Cuantas colecciones por order_of_magnitude
-# n_col_magnitude_pisciiibb_incid <- table(pisciiibb_col_problemas$order_of_magnitude)
-# 
-# # Cuantas colecciones tienen diagnosis_available
-# n_col_diagnosis_pisciiibb_incid <- length(pisciiibb_col_problemas$diagnosis_available[!is.na(pisciiibb_col_problemas$diagnosis_available)])
-# 
-# # Cuantas colecciones por Materials
-# n_col_materials_pisciiibb_incid <- table(unlist(strsplit(pisciiibb_col_problemas$materials, ",")))
-# 
-# # Cuantas colecciones access_fee
-# n_bb_acc_fee_pisciiibb_incid <- length(pisciiibb_col_problemas$access_fee[!pisciiibb_col_problemas$access_fee == ""])
-# 
-# # Cuantas colecciones access_joint_project
-# n_bb_acc_join_p_pisciiibb_incid <- length(pisciiibb_col_problemas$access_joint_project[!pisciiibb_col_problemas$access_joint_project == ""])
-
-# BIOBANCOS
-
-# Cuantos biobancos tienen colecciones
-n_bb_pisciiibb_incid <- length(unique(pisciiibb_col_problemas$biobank))
-
-# Que biobancos tiene colecciones
-bb_w_col_pisciiibb_incid <- sort(unique(pisciiibb_col_problemas$biobank))
-
-# # Cuantos biobancos collaboration_commercial
-# n_bb_collab_commer_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_commercial[bbmri_bio$collaboration_commercial == "TRUE"]))
-# 
-# # Cuantas biobancos collaboration_non_for_profit
-# n_bb_collab_n_prof_pisciiibb_incid <- length(na.omit(bbmri_bio$collaboration_non_for_profit[bbmri_bio$collaboration_non_for_profit == "TRUE"]))
-
-```
-
-  
-  ]"
-  
-  writeLines(codigo_segundo_rmd, con = "Cosas de R/Estado_Catalogos.Rmd")
-  
-  # 1. Obtén el identificador (ID) de la pestaña actual antes de cerrarla
-  id_pestana_actual <- rstudioapi::getSourceEditorContext()$id
-
-  # 2. (Opcional) Abre el segundo .Rmd que acabas de crear o el archivo ya movido
-  rstudioapi::navigateToFile("Cosas de R/pisciiibb2bbmri.Rmd")
-  
-  # 3. Pequeña pausa (2 segundos) para dar tiempo a que la nueva pestaña tome el foco
-  Sys.sleep(2)
-  
-  # 4. Ejecuta "Run All" en el archivo recién abierto
-  rstudioapi::executeCommand("executeAllCode")
-
-  # 5. Cierra la pestaña del primer archivo sin preguntar si quieres guardar
-  rstudioapi::documentClose(id = id_pestana_actual, save = FALSE)
-  stop("Ejecución finalizada tras cerrar el documento.", call. = FALSE)
-}
-
-
-````
-
-
-# COLECCIONES
+# 2. Coleccines
 
 ## Subir Excel de Collections y necesarios
 
@@ -767,73 +88,69 @@ Actualizar los Excels (\*\*"..\Colecciones\_nuevas\Cosas de R"\*\*)
 
 ```{r, include=FALSE #Este codigo se ejecuta pero no se ve ni sale su resultado}
 # COLECCIONES
-  ## Inportar archivos
+## Inportar archivos
 
-   ### Archivo de las conversiones
+### Archivo de las conversiones
 
 conversion <- read_excel(paste0(carpeta,"Cosas de R/BBMRI_spain.xlsx"))
 
-    #### Creo una copia del archivo convesion para poder utilizarlo sin los cambios
+#### Creo una copia del archivo convesion para poder utilizarlo sin los cambios
 
 conversion1 <- conversion
 
-   ### Importamos al ordenador los archivos que necesitemos desde PISCIIIBB
-    #### Archivos de biobancos que hay que bajar para subir a BBMRI
+### Importamos al ordenador los archivos que necesitemos desde PISCIIIBB
+#### Archivos de biobancos que hay que bajar para subir a BBMRI
 
 biobancos_bajar <- conversion$excel[!is.na(conversion$excel)]
 
-    #### Enlaces a la plataforma para la bajada
+#### Enlaces a la plataforma para la bajada
 
 enlaces <- conversion$url_bajada[conversion$excel %in% paste0(biobancos_bajar)]
 
-    #### Eliminar archivos bajados anteriormente de los biobancos (B.000)
-     ##### Todos los documentos que hay en descargas
+#### Eliminar archivos bajados anteriormente de los biobancos (B.000)
+##### Todos los documentos que hay en descargas
 
 descargas <- list.files(downloads)
 
-     ##### Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
+##### Eliminar los documentos de Facts, Biobancos y colecciones en descargas para que no haya mas que el que bajaremos
 
 file.remove(paste0(downloads, descargas[grepl("B.000", descargas)]))
 
-    #### Bajada de los archivos (Abrir navegador y poner usuario y contraseña antes)
+#### Bajada de los archivos (Abrir navegador y poner usuario y contraseña antes)
 
 for (i in enlaces) {
-  browseURL(i)
-  Sys.sleep(5)
+browseURL(i)
+Sys.sleep(5)
 }
 Sys.sleep(10)
 
-    
-   ### Importamos todos los archivos de BBMRI
-    #### archivo de bbmri de las colecciones 
+
+### Importamos todos los archivos de BBMRI
+#### archivo de bbmri de las colecciones 
 
 bbmri_col <- read.csv(paste0(carpeta, "Cosas de R/", list.files(paste0(carpeta, "Cosas de R"))[grepl("ES.csv", list.files(paste0(carpeta, "Cosas de R")))])) 
 
-    #### archivo de bbmri de los facts 
+#### archivo de bbmri de los facts 
 
 bbmri_facts <- read.csv(paste0(carpeta, "Cosas de R/", list.files(paste0(carpeta, "Cosas de R"))[grepl("Facts.csv", list.files(paste0(carpeta, "Cosas de R")))])) 
 
-    #### archivo de bbmri de los biobancos
+#### archivo de bbmri de los biobancos
 
 bbmri_bio <- read_excel(paste0(carpeta,"Cosas de R/BBMRI_biobanks.xlsx"))
 
-   ### Movemos los archivos importados desde PISCIIIBB a la carpeta Documentos subidos PISCIIIBB
+### Movemos los archivos importados desde PISCIIIBB a la carpeta Documentos subidos PISCIIIBB
 
 descargas <- list.files(downloads)
 if(any(grepl("B.000", descargas))){
-  excel <- conversion$excel[conversion$id_spain %in% gsub(".xlsx", "", descargas[grepl("B.000", descargas)])]
-  file.rename(
-  from = paste0(carpeta, "Documentos subidos PISCIIIBB/", excel), 
-  to =  paste0(carpeta, "Anteriores/", excel)
-  )
-  id_spain_df <- conversion[1:54, 3:4]
-  id_spain <- data.frame(id_spain = unlist(strsplit(descargas[grepl("B.000", descargas)], ".xlsx")))
-  df_merge <- merge(id_spain, id_spain_df, by.x = "id_spain")
-  
-  file.rename(
-  from = paste0(downloads, df_merge$id_spain, ".xlsx"), 
-  to =  paste0(carpeta, "Documentos subidos PISCIIIBB/", df_merge$excel)
-  )
+excel <- conversion$excel[conversion$id_spain %in% gsub(".xlsx", "", descargas[grepl("B.000", descargas)])]
+id_spain_df <- conversion[1:54, 3:4]
+id_spain <- data.frame(id_spain = unlist(strsplit(descargas[grepl("B.000", descargas)], ".xlsx")))
+df_merge <- merge(id_spain, id_spain_df, by.x = "id_spain")
+
+file.rename(
+from = paste0(downloads, df_merge$id_spain, ".xlsx"), 
+to =  paste0(carpeta, "Documentos subidos PISCIIIBB/", df_merge$excel)
+)
 }
 
 #### Archivos subida PISCIIIBB
@@ -841,23 +158,23 @@ if(any(grepl("B.000", descargas))){
 archivos_subir <- list.files(path = paste0(carpeta, "Documentos subidos PISCIIIBB/"))
 
 
-   ### Importamos todos los archivos de los biobancos
+### Importamos todos los archivos de los biobancos
 
 lista_datos_coleccion <- 
 ## lapply aplica una funcion a cada elemento de una lista, vectores o df.
-  lapply( 
+lapply( 
 ## lista de archivos de los biobancos
-  paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir),    
+paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir),    
 ## importar los archivos
-  function(x) read_excel(x, sheet = "Collections", col_types = "text")[1:26]                              
-  )
+function(x) read_excel(x, sheet = "Collections", col_types = "text")[1:26]                              
+)
 
-   ### Unimos todos los archivos en un solo df
+### Unimos todos los archivos en un solo df
 
 datos_completos_coleccion <- do.call(rbind, lista_datos_coleccion) # Para especificar que junte todo lo que hay en lista en lugar de poner que quiero de cada lista uno por uno.
 # datos_completos_facts <- do.call(rbind, lista_datos_facts) # Para especificar que junte todo lo que hay en lista en lugar de poner que quiero de cada lista uno por uno.
 
-   ### Guardamos los datos en bruto de pisciiibb
+### Guardamos los datos en bruto de pisciiibb
 
 write_xlsx(x = list("Collections" = datos_completos_coleccion), path = paste0(carpeta, "Documentos producidos/Colecciones/datos_completos_coleccion_pisciiibb/coleccion_pisciii_", fecha, ".xlsx"))
 
@@ -870,128 +187,128 @@ write_xlsx(x = list("Collections" = datos_completos_coleccion), path = paste0(ca
 ### Ids que tiene punto o espacio
 
 punto_espacio <-
-  ifelse(
-    grepl("\\.", datos_completos_coleccion$`Collection id.Internal code`),
-    paste0("Error en: id contine punto"),
-    ifelse(grepl(" ", datos_completos_coleccion$`Collection id.Internal code`) ,
-           paste0("Error en: id contine espacio"), 
-           "OK")
-    )
+ifelse(
+grepl("\\.", datos_completos_coleccion$`Collection id.Internal code`),
+paste0("Error en: id contine punto"),
+ifelse(grepl(" ", datos_completos_coleccion$`Collection id.Internal code`) ,
+paste0("Error en: id contine espacio"), 
+"OK")
+)
 
 
 
-   ### Ids ausentes
+### Ids ausentes
 id_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$`Collection id.Internal code`),
-    paste0("Error en: id Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$`Collection id.Internal code`),
+paste0("Error en: id Ausente"),
+"OK"
+)
 
-   ### Nombres ausentes
+### Nombres ausentes
 
 name_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$`Name (collection-name)`),
-    paste0("Error en: name Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$`Name (collection-name)`),
+paste0("Error en: name Ausente"),
+"OK"
+)
 
-   ### Descripciones ausentes
+### Descripciones ausentes
 
 description_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$Description),
-    paste0("Error en: description Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$Description),
+paste0("Error en: description Ausente"),
+"OK"
+)
 
-   ### Type
-    #### Ausentes
+### Type
+#### Ausentes
 
 Type_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$Type),
-    paste0("Error en: Type Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$Type),
+paste0("Error en: Type Ausente"),
+"OK"
+)
 
-    #### Uso de comas como separador
+#### Uso de comas como separador
 
 type_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$Type),
-    paste0("Error en: Type contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$Type),
+paste0("Error en: Type contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 type_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$Type) ,
-           paste0("Error en: Type contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$Type) ,
+paste0("Error en: Type contine espacio"), 
+"OK"
+)
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Type, split = ";"), FUN = function(x) x %in% conversion$Type_pisciiibb[1:17])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 desplegable_type <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Type valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Type valor no coincide con desplegable"),"OK"
+)
 
-   ### Data_categories
-    #### Ausentes
+### Data_categories
+#### Ausentes
 
 data_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$Data_categories),
-    paste0("Error en: Data_categories Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$Data_categories),
+paste0("Error en: Data_categories Ausente"),
+"OK"
+)
 
-    #### Uso de comas como separador
+#### Uso de comas como separador
 
 data_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$Type),
-    paste0("Error en: Data_categories contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$Data_categories),
+paste0("Error en: Data_categories contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 data_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$Data_categories) ,
-           paste0("Error en: Data_categories contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$Data_categories) ,
+paste0("Error en: Data_categories contine espacio"), 
+"OK"
+)
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Data_categories, split = ";"), FUN = function(x) x %in% conversion$Data_categories_pisciiibb[1:32])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 data_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Data_categories valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Data_categories valor no coincide con desplegable"),"OK"
+)
 
 
-   ### Order_of_magnitude
-    #### Ausentes
+### Order_of_magnitude
+#### Ausentes
 
 magnitude_ausente <-
-  ifelse(
-    is.na(datos_completos_coleccion$Order_of_magnitude),
-    paste0("Error en: Order_of_magnitude Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_coleccion$Order_of_magnitude),
+paste0("Error en: Order_of_magnitude Ausente"),
+"OK"
+)
 
-    #### No coincide con Size
+#### No coincide con Size
 
 magnitud <- strsplit(datos_completos_coleccion$Order_of_magnitude, split = " - ")
 magnitud <- lapply(magnitud, FUN =  function(x) gsub("\\.", "", x))
@@ -1001,25 +318,25 @@ magnitud <- lapply(magnitud, FUN =  as.numeric)
 size <- as.numeric(datos_completos_coleccion$Size)
 magnitud_size <- c()
 for (i in 1:length(size)) {
-  if(is.na(size[i])) magnitud_size[i] <- "OK"
-  if(is.na(size[i])) next
-  if(size[i] >= magnitud[[i]][1] & size[i] <= magnitud[[i]][2])
-    magnitud_size[i] <- "OK"
-  else magnitud_size[i] <- "Error en: Order_of_magnitude no coincide con el Size"
+if(is.na(size[i])) magnitud_size[i] <- "OK"
+if(is.na(size[i])) next
+if(size[i] >= magnitud[[i]][1] & size[i] <= magnitud[[i]][2])
+magnitud_size[i] <- "OK"
+else magnitud_size[i] <- "Error en: Order_of_magnitude no coincide con el Size"
 }
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Order_of_magnitude, split = ";"), FUN = function(x) x %in% conversion$magnitud_pisciiibb [1:9])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 magnitud_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Order_of_magnitude valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Order_of_magnitude valor no coincide con desplegable"),"OK"
+)
 
-   ### Number of donors
-    #### No coincide con Number of donors
+### Number of donors
+#### No coincide con Number of donors
 
 donor <- strsplit(datos_completos_coleccion$Order_of_magnitude_donors, split = " - ")
 donor <- lapply(donor, FUN =  function(x) gsub("\\.", "", x))
@@ -1029,201 +346,201 @@ donor <- lapply(donor, FUN =  as.numeric)
 number <- as.numeric(datos_completos_coleccion$`Number of donors`)
 donor_number <- c()
 for (i in 1:length(number)) {
-  if(is.na(number[i])) donor_number[i] <- "OK"
-  if(is.na(donor[i])) donor_number[i] <- "OK"
-  if(is.na(number[i])) next
-  if(is.na(donor[i])) next
-  if(number[i] >= donor[[i]][1] & number[i] <= donor[[i]][2])
-    donor_number[i] <- "OK"
-  else donor_number[i] <- "Error en: Order_of_magnitude no coincide con el Size"
+if(is.na(number[i])) donor_number[i] <- "OK"
+if(is.na(donor[i])) donor_number[i] <- "OK"
+if(is.na(number[i])) next
+if(is.na(donor[i])) next
+if(number[i] >= donor[[i]][1] & number[i] <= donor[[i]][2])
+donor_number[i] <- "OK"
+else donor_number[i] <- "Error en: Order_of_magnitude no coincide con el Size"
 }
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Order_of_magnitude_donors, split = ";"), FUN = function(x) x %in% conversion$magnitud_pisciiibb [1:9])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 desplegable_coincide[is.na(datos_completos_coleccion$Order_of_magnitude_donors)] <- FALSE
 
 donor_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Order_of_magnitude valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Order_of_magnitude valor no coincide con desplegable"),"OK"
+)
 
 
-   ### Sex
-    #### Uso de comas como separador
+### Sex
+#### Uso de comas como separador
 
 sex_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$Sex),
-    paste0("Error en: Sex contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$Sex),
+paste0("Error en: Sex contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 sex_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$Sex) ,
-           paste0("Error en: Sex contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$Sex) ,
+paste0("Error en: Sex contine espacio"), 
+"OK"
+)
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Sex, split = ";"), FUN = function(x) x %in% conversion$sex_pisciiibb [1:11])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 sex_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Sex valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Sex valor no coincide con desplegable"),"OK"
+)
 
-   ### Diagnosis_available (SNOMED CT/ICD-10/ORPHA)
-    #### Uso de comas como separador
+### Diagnosis_available (SNOMED CT/ICD-10/ORPHA)
+#### Uso de comas como separador
 
 diagnosis_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`),
-    paste0("Error en: Diagnosis contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`),
+paste0("Error en: Diagnosis contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 diagnosis_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`) ,
-           paste0("Error en: Diagnosis contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`) ,
+paste0("Error en: Diagnosis contine espacio"), 
+"OK"
+)
 
-   ### Materials
-    #### Uso de comas como separador
+### Materials
+#### Uso de comas como separador
 
 materials_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$Materials),
-    paste0("Error en: Materials contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$Materials),
+paste0("Error en: Materials contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 materials_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$Materials) ,
-           paste0("Error en: Materials contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$Materials) ,
+paste0("Error en: Materials contine espacio"), 
+"OK"
+)
 
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$Materials, split = ";"), FUN = function(x) x %in% conversion$Material_pisciiibb [1:37])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 materials_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Materials valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Materials valor no coincide con desplegable"),"OK"
+)
 
-   ### Storage Temperatures
-    #### Uso de comas como separador
+### Storage Temperatures
+#### Uso de comas como separador
 
 temperatura_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$`Storage Temperatures`),
-    paste0("Error en: Temperatura contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$`Storage Temperatures`),
+paste0("Error en: Temperatura contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 temperatura_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$`Storage Temperatures`) ,
-           paste0("Error en: Temperatura contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$`Storage Temperatures`) ,
+paste0("Error en: Temperatura contine espacio"), 
+"OK"
+)
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$`Storage Temperatures`, split = ";"), FUN = function(x) x %in% conversion$Storage_temp_pisciiibb [1:13])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 temperatura_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Temperatura valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Temperatura valor no coincide con desplegable"),"OK"
+)
 
-   ### SOP
-    #### Uso de comas como separador
+### SOP
+#### Uso de comas como separador
 
 sop_comas <-
-  ifelse(
-    grepl(",", datos_completos_coleccion$SOP),
-    paste0("Error en: SOP contine coma"),"OK"
-        )
+ifelse(
+grepl(",", datos_completos_coleccion$SOP),
+paste0("Error en: SOP contine coma"),"OK"
+)
 
-    #### Uso de espacios inadecuados
+#### Uso de espacios inadecuados
 
 sop_espacio <-
-  ifelse(
-    grepl("; ", datos_completos_coleccion$SOP) ,
-           paste0("Error en: SOP contine espacio"), 
-           "OK"
-    )
+ifelse(
+grepl("; ", datos_completos_coleccion$SOP) ,
+paste0("Error en: SOP contine espacio"), 
+"OK"
+)
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
 desplegable <- lapply(strsplit(datos_completos_coleccion$SOP, split = ";"), FUN = function(x) x %in% conversion$sop_pisciiibb [1:6])
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 sop_desplegable <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: SOP valor no coincide con desplegable"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: SOP valor no coincide con desplegable"),"OK"
+)
 
 
-   ### DF info con el id de pisciiibb el nombre en Español y todas las comprobaciones
+### DF info con el id de pisciiibb el nombre en Español y todas las comprobaciones
 
 (info <- 
-    data.frame(
-      id_pisciiibb = datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`, 
-      biobanco = datos_completos_coleccion$`Biobank Name`, 
-      id_errores =punto_espacio,
-      id_ausente,
-      name_ausente,
-      description_ausente,
-      Type_ausente,
-      type_comas,
-      type_espacio,
-      desplegable_type,
-      data_ausente,
-      data_comas,
-      data_espacio,
-      data_desplegable,
-      magnitude_ausente,
-      magnitud_size,
-      magnitud_desplegable,
-      donor_number,
-      donor_desplegable,
-      sex_comas,
-      sex_espacio,
-      sex_desplegable,
-      diagnosis_comas,
-      diagnosis_espacio,
-      materials_comas,
-      materials_espacio,
-      materials_desplegable,
-      temperatura_comas,
-      temperatura_espacio,
-      temperatura_desplegable,
-      sop_comas,
-      sop_espacio,
-      sop_desplegable
-      
-      )
-  )
+data.frame(
+id_pisciiibb = datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`, 
+biobanco = datos_completos_coleccion$`Biobank Name`, 
+id_errores =punto_espacio,
+id_ausente,
+name_ausente,
+description_ausente,
+Type_ausente,
+type_comas,
+type_espacio,
+desplegable_type,
+data_ausente,
+data_comas,
+data_espacio,
+data_desplegable,
+magnitude_ausente,
+magnitud_size,
+magnitud_desplegable,
+donor_number,
+donor_desplegable,
+sex_comas,
+sex_espacio,
+sex_desplegable,
+diagnosis_comas,
+diagnosis_espacio,
+materials_comas,
+materials_espacio,
+materials_desplegable,
+temperatura_comas,
+temperatura_espacio,
+temperatura_desplegable,
+sop_comas,
+sop_espacio,
+sop_desplegable
 
-   ### 
+)
+)
+
+### 
 
 infor <- info[,c(-1,-2)]
 infor[infor == "OK"] <- TRUE
@@ -1243,132 +560,132 @@ write_xlsx(infor,paste0(carpeta, "Documentos producidos/Colecciones/Informe de e
 ```{r, include=FALSE #Este codigo se ejecuta pero no se ve ni sale su resultado}
 ## Pretratamiento de datos
 
-   ### Todos los nombres de biobancos tienen el mismo numero de letras
+### Todos los nombres de biobancos tienen el mismo numero de letras
 
 datos_completos_coleccion$`Biobank ID (Spanish biobank registry)` <- substr(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`, 1, 9)  
 
 
-   ### Quitamos los puntos del id
+### Quitamos los puntos del id
 
 datos_completos_coleccion$`Collection id.Internal code` <- gsub("\\.", "_", datos_completos_coleccion$`Collection id.Internal code`)
 
-   ### Quitamos los espacios del id
+### Quitamos los espacios del id
 
 datos_completos_coleccion$`Collection id.Internal code` <- gsub(" ", "_", datos_completos_coleccion$`Collection id.Internal code`)
 
-   ### Quitamos los / del id
+### Quitamos los / del id
 
 datos_completos_coleccion$`Collection id.Internal code` <- gsub("/", "_", datos_completos_coleccion$`Collection id.Internal code`)
 
-   ### Quitamos los & del id
+### Quitamos los & del id
 
 datos_completos_coleccion$`Collection id.Internal code` <- gsub("&", "_", datos_completos_coleccion$`Collection id.Internal code`)
 
-   ### Quitamos los espacios del Diagnosis 
+### Quitamos los espacios del Diagnosis 
 
 datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- gsub(" ", "", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
 
-   ### Pasamos a mayusculas Diaganosis
+### Pasamos a mayusculas Diaganosis
 
 datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)` <- toupper(datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`)
 
-   ### Sustituimos ", " por ";" en Type ---------------------------------------------
+### Sustituimos ", " por ";" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub(", ", ";", datos_completos_coleccion$Type)
-  
-   ### Sustituimos ", " por ";" en Data_categories (No se puede pq hay una coma en uno de los valores posibles)
+
+### Sustituimos ", " por ";" en Data_categories (No se puede pq hay una coma en uno de los valores posibles)
 
 # datos_completos_coleccion$Data_categories <- gsub(", ", ";", datos_completos_coleccion$Data_categories)
 
-   ### Sustituimos ", " por ";" en Sex
+### Sustituimos ", " por ";" en Sex
 
-  
+
 datos_completos_coleccion$Sex <- gsub(", ", ";", datos_completos_coleccion$Sex)
 
-   ### Sustituimos ", " por ";" en Materials
-  
+### Sustituimos ", " por ";" en Materials
+
 datos_completos_coleccion$Materials <- gsub(", ", ";", datos_completos_coleccion$Materials)
 
-   ### Sustituimos ", " por ";" en Storage Temperatures
+### Sustituimos ", " por ";" en Storage Temperatures
 
-  
+
 datos_completos_coleccion$`Storage Temperatures` <- gsub(", ", ";", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos ", " por ";" en SOP
+### Sustituimos ", " por ";" en SOP
 
 datos_completos_coleccion$SOP <- gsub(", ", ";", datos_completos_coleccion$SOP)  
 
-   ### Sustituimos "," por ";" en Type ---------------------------------------------
+### Sustituimos "," por ";" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub(",", ";", datos_completos_coleccion$Type)
 
-   ### Sustituimos "," por ";" Data_categories
-  
+### Sustituimos "," por ";" Data_categories
+
 # datos_completos_coleccion$Data_categories <- gsub(",", ";", datos_completos_coleccion$Data_categories)
 
-   ### Sustituimos "," por ";" Sex
-  
+### Sustituimos "," por ";" Sex
+
 datos_completos_coleccion$Sex <- gsub(",", ";", datos_completos_coleccion$Sex)
 
-   ### Sustituimos "," por ";" Materials
-  
+### Sustituimos "," por ";" Materials
+
 datos_completos_coleccion$Materials <- gsub(",", ";", datos_completos_coleccion$Materials)
 
-   ### Sustituimos "," por ";" Storage Temperatures
+### Sustituimos "," por ";" Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub(",", ";", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos "," por ";" SOP
+### Sustituimos "," por ";" SOP
 
 datos_completos_coleccion$SOP <- gsub(",", ";", datos_completos_coleccion$SOP)
 
-   ### Sustituimos "; " por ";" en Type ---------------------------------------------
+### Sustituimos "; " por ";" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub("; ", ";", datos_completos_coleccion$Type)
-  
-   ### Sustituimos "; " por ";" en Data_categories
+
+### Sustituimos "; " por ";" en Data_categories
 
 datos_completos_coleccion$Data_categories <- gsub("; ", ";", datos_completos_coleccion$Data_categories)
-  
-   ### Sustituimos "; " por ";" en Sex
+
+### Sustituimos "; " por ";" en Sex
 
 datos_completos_coleccion$Sex <- gsub("; ", ";", datos_completos_coleccion$Sex)
-  
-   ### Sustituimos "; " por ";" en Materials
+
+### Sustituimos "; " por ";" en Materials
 
 datos_completos_coleccion$Materials <- gsub("; ", ";", datos_completos_coleccion$Materials)
-  
-   ### Sustituimos "; " por ";" en Storage Temperatures
+
+### Sustituimos "; " por ";" en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub("; ", ";", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos "; " por ";" en SOP
+### Sustituimos "; " por ";" en SOP
 
 datos_completos_coleccion$SOP <- gsub("; ", ";", datos_completos_coleccion$SOP)
 
 ###############################################
 
-   ### Sustituimos " " por "" en Type ---------------------------------------------
+### Sustituimos " " por "" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub(" ", "", datos_completos_coleccion$Type)
-  
-   ### Sustituimos " " por "" en Data_categories
+
+### Sustituimos " " por "" en Data_categories
 
 datos_completos_coleccion$Data_categories <- gsub(" ", "", datos_completos_coleccion$Data_categories)
-  
-   ### Sustituimos " " por "" en Sex
+
+### Sustituimos " " por "" en Sex
 
 datos_completos_coleccion$Sex <- gsub(" ", "", datos_completos_coleccion$Sex)
-  
-   ### Sustituimos " " por "" en Materials
+
+### Sustituimos " " por "" en Materials
 
 datos_completos_coleccion$Materials <- gsub(" ", "", datos_completos_coleccion$Materials)
-  
-   ### Sustituimos " " por "" en Storage Temperatures
+
+### Sustituimos " " por "" en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub(" ", "", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos " " por "" en SOP
+### Sustituimos " " por "" en SOP
 
 datos_completos_coleccion$SOP <- gsub(" ", "", datos_completos_coleccion$SOP)
 
@@ -1380,211 +697,211 @@ conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub(" ", "
 
 
 
-   ### Sustituimos "_" por "" en Type ---------------------------------------------
+### Sustituimos "_" por "" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub("_", "", datos_completos_coleccion$Type)
-  
-   ### Sustituimos "_" por "" en Data_categories
+
+### Sustituimos "_" por "" en Data_categories
 
 datos_completos_coleccion$Data_categories <- gsub("_", "", datos_completos_coleccion$Data_categories)
-  
-   ### Sustituimos "_" por "" en Sex
+
+### Sustituimos "_" por "" en Sex
 
 datos_completos_coleccion$Sex <- gsub("_", "", datos_completos_coleccion$Sex)
-  
-   ### Sustituimos "_" por "" en Materials
+
+### Sustituimos "_" por "" en Materials
 
 datos_completos_coleccion$Materials <- gsub("_", "", datos_completos_coleccion$Materials)
-  
-   ### Sustituimos "_" por "" en Storage Temperatures
+
+### Sustituimos "_" por "" en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub("_", "", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos "_" por "" en SOP
+### Sustituimos "_" por "" en SOP
 
 datos_completos_coleccion$SOP <- gsub("_", "", datos_completos_coleccion$SOP)
 
-   ### Sustituimos "_" por "" en conversion
+### Sustituimos "_" por "" en conversion
 
 conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub("_", "", x))
 
 
-   ### Sustituimos "-" por "" en Type ---------------------------------------------
+### Sustituimos "-" por "" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub("-", "", datos_completos_coleccion$Type)
-  
-   ### Sustituimos "-" por "" en Data_categories
+
+### Sustituimos "-" por "" en Data_categories
 
 datos_completos_coleccion$Data_categories <- gsub("-", "", datos_completos_coleccion$Data_categories)
-  
-   ### Sustituimos "-" por "" en Sex
+
+### Sustituimos "-" por "" en Sex
 
 datos_completos_coleccion$Sex <- gsub("-", "", datos_completos_coleccion$Sex)
-  
-   ### Sustituimos "-" por "" en Materials
+
+### Sustituimos "-" por "" en Materials
 
 datos_completos_coleccion$Materials <- gsub("-", "", datos_completos_coleccion$Materials)
-  
-   ### Sustituimos "-" por "" en Storage Temperatures
+
+### Sustituimos "-" por "" en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub("-", "", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos "-" por "" en SOP
+### Sustituimos "-" por "" en SOP
 
 datos_completos_coleccion$SOP <- gsub("-", "", datos_completos_coleccion$SOP)
 
-   ### Sustituimos "-" por "" en conversion
+### Sustituimos "-" por "" en conversion
 
 conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub("-", "", x))
 
-   ### Sustituimos "," por "" en Type ---------------------------------------------
+### Sustituimos "," por "" en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- gsub(",", "", datos_completos_coleccion$Type)
-  
-   ### Sustituimos "," por "" en Data_categories
+
+### Sustituimos "," por "" en Data_categories
 
 datos_completos_coleccion$Data_categories <- gsub(",", "", datos_completos_coleccion$Data_categories)
-  
-   ### Sustituimos "," por "" en Sex
+
+### Sustituimos "," por "" en Sex
 
 datos_completos_coleccion$Sex <- gsub(",", "", datos_completos_coleccion$Sex)
-  
-   ### Sustituimos "," por "" en Materials
+
+### Sustituimos "," por "" en Materials
 
 datos_completos_coleccion$Materials <- gsub(",", "", datos_completos_coleccion$Materials)
-  
-   ### Sustituimos "," por "" en Storage Temperatures
+
+### Sustituimos "," por "" en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- gsub(",", "", datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Sustituimos "," por "" en SOP
+### Sustituimos "," por "" en SOP
 
 datos_completos_coleccion$SOP <- gsub(",", "", datos_completos_coleccion$SOP)
 
-   ### Sustituimos "," por "" en conversion
+### Sustituimos "," por "" en conversion
 
 conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) gsub(",", "", x))
 
 
-   ### Poner minusculas en Type ---------------------------------------------
+### Poner minusculas en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- tolower(datos_completos_coleccion$Type)
-  
-   ### Poner minusculas en Data_categories
+
+### Poner minusculas en Data_categories
 
 datos_completos_coleccion$Data_categories <- tolower(datos_completos_coleccion$Data_categories)
-  
-   ### Poner minusculas en Sex
+
+### Poner minusculas en Sex
 
 datos_completos_coleccion$Sex <- tolower(datos_completos_coleccion$Sex)
-  
-   ### Poner minusculas en Materials
+
+### Poner minusculas en Materials
 
 datos_completos_coleccion$Materials <- tolower(datos_completos_coleccion$Materials)
-  
-   ### Poner minusculas en Storage Temperatures
+
+### Poner minusculas en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- tolower(datos_completos_coleccion$`Storage Temperatures`)
 
-   ### Poner minusculas en SOP
+### Poner minusculas en SOP
 
 datos_completos_coleccion$SOP <- tolower(datos_completos_coleccion$SOP)
 
-   ### Poner minusculas en en conversion
+### Poner minusculas en en conversion
 
 conversion[1:50, cols] <- lapply(conversion[1:50, cols], function(x) tolower(x))
 
-   ### Reducir el numero de letras en Type ---------------------------------------------
+### Reducir el numero de letras en Type ---------------------------------------------
 
 datos_completos_coleccion$Type <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$Type,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 5)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$Type,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 5)
+), collapse = ";")
+))
 
 conversion$Type_pisciiibb <- substr(conversion$Type_pisciiibb, 1, 5)
 
-   ### Reducir el numero de letras en Data_categories
+### Reducir el numero de letras en Data_categories
 
 datos_completos_coleccion$Data_categories <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$Data_categories,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 10)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$Data_categories,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 10)
+), collapse = ";")
+))
 
 conversion$Data_categories_pisciiibb <- substr(conversion$Data_categories_pisciiibb, 1, 10)
 
-   ### Reducir el numero de letras en Sex
+### Reducir el numero de letras en Sex
 
 datos_completos_coleccion$Sex <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$Sex,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 10)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$Sex,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 10)
+), collapse = ";")
+))
 
 conversion$sex_pisciiibb <- substr(conversion$sex_pisciiibb, 1, 10)
 
-   ### Reducir el numero de letras en Materials
+### Reducir el numero de letras en Materials
 
 datos_completos_coleccion$Materials <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$Materials,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 10)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$Materials,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 10)
+), collapse = ";")
+))
 
 conversion$Material_pisciiibb <- substr(conversion$Material_pisciiibb, 1, 10)
 
-   ### Reducir el numero de letras en Storage Temperatures
+### Reducir el numero de letras en Storage Temperatures
 
 datos_completos_coleccion$`Storage Temperatures` <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$`Storage Temperatures`,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 13)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$`Storage Temperatures`,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 13)
+), collapse = ";")
+))
 
 conversion$Storage_temp_pisciiibb <- substr(conversion$Storage_temp_pisciiibb, 1, 13)
 
-   ### Reducir el numero de letras en SOP
+### Reducir el numero de letras en SOP
 
 datos_completos_coleccion$SOP <- 
-  unlist(lapply(strsplit(
-    datos_completos_coleccion$SOP,
-    ";"), 
-    function(x) 
-      paste(unique(
-        substr(x, 1, 8)
-        ), collapse = ";")
-    ))
+unlist(lapply(strsplit(
+datos_completos_coleccion$SOP,
+";"), 
+function(x) 
+paste(unique(
+substr(x, 1, 8)
+), collapse = ";")
+))
 
-   ### Corregir Age ------------------------------------
+### Corregir Age ------------------------------------
 
-    #### Sustituimos NA escrito por NA en age
+#### Sustituimos NA escrito por NA en age
 
 datos_completos_coleccion$Age_low <- gsub("NA", NA, datos_completos_coleccion$Age_low)
 
 datos_completos_coleccion$Age_high <- gsub("NA", NA, datos_completos_coleccion$Age_high)
 
-    #### Quitamos decimales en age
+#### Quitamos decimales en age
 
 datos_completos_coleccion$Age_low <- unlist(lapply(datos_completos_coleccion$Age_low, FUN = function (x) (strsplit(x, "\\.")[[1]][1])))
 
@@ -1611,305 +928,209 @@ write_xlsx(datos_completos_coleccion, "datos_completos_coleccion.xlsx")
 ```{r}
 # browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
 
-  ## Archivo subida BBMRI
+## Archivo subida BBMRI
 
-   ### Creamos el df que contendra la informacion "final": Utilizamos como modelo el archivo de bbmri_col
-   
-    #### Creamos el df "final" que tendra los mismos campos que bbmri_col y el mismo numero de filas que lista_datos_coleccion
+### Creamos el df que contendra la informacion "final": Utilizamos como modelo el archivo de bbmri_col
+
+#### Creamos el df "final" que tendra los mismos campos que bbmri_col y el mismo numero de filas que lista_datos_coleccion
 
 final <- bbmri_col[1:nrow(datos_completos_coleccion),1:46]
 
-    #### Lo vaciamos
+#### Lo vaciamos
 
 final[1:nrow(datos_completos_coleccion),] <- NA  
 
-    #### Le damos nombre coherente a las filas
+#### Le damos nombre coherente a las filas
 
 rownames(final) <- 1:nrow(datos_completos_coleccion) 
 
-   ### Llenamos el df "final" con los datos de datos_completos_coleccion
+### Llenamos el df "final" con los datos de datos_completos_coleccion
 
-    #### Nos valdra para meter informacion sobre datos en el bucle
+#### Nos valdra para meter informacion sobre datos en el bucle
 
 error <- c()
 
-    #### Bucle por cada Coleccion
+#### Bucle por cada Coleccion
 
 for (i in 1:nrow(datos_completos_coleccion)) {
-  
-    #### Bucle por cada Biobanco
-  
-     #### Si el codigo del BB es NA saltar
-  
-  if(is.na(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i])) {next}
-  
-  for (j in 1:200) {
-    
-################ Usar Match en lugar de for para obtener datos ###############################################################   
-    
-  
-    #### Saltar si es un Biobanco del que no tenemos codigo de registro (ej: B.000001)
-    
-    if(is.na(conversion$id_spain[j])) {next}
-    
-    #### Si hay equivalente en las id española y de bbmri entonces...
-    
-    if(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i] == conversion$id_spain[j]) {
-      
-    #### Cambio del id español por el de bbmri desde conversion
-      
-      datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i] <- 
-        paste0(
-          conversion$id[j], 
-          ":collection:", 
-          datos_completos_coleccion$`Collection id.Internal code`[i]
-          )
-      
-    #### Comenzamos a completar "final": a partir de datos_completos_coleccion
-      
-      final$id[i] <- 
-        paste0(
-          conversion$id[j],
-          ":collection:", 
-          datos_completos_coleccion$`Collection id.Internal code`[i]
-          ) 
-      
-      final$name[i] <- datos_completos_coleccion$`Name (collection-name)`[i]
-      
-      final$acronym[i] <- datos_completos_coleccion$Acronym[i]
-      
-      final$description[i] <- datos_completos_coleccion$Description[i]
-      
-     #### Introducimos datos generales del biobanco: Buscamos el id del biobanco en bbmri_bio y obtenemos su dato ####
-      
-      id_coleccion <- strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1]
-      
-      final$url[i] <- 
-        bbmri_bio$url[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),   
-            bbmri_bio$id
-            )
-          ]
-      
-      final$location[i] <- 
-        bbmri_bio$location[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"), 
-            bbmri_bio$id
-            )
-          ]
-      
-      final$country[i] <- "ES"
-      
-      final$latitude[i] <- 
-        bbmri_bio$latitude[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),
-            bbmri_bio$id
-            )
-          ]
-      
-      final$longitude[i] <- 
-        bbmri_bio$longitude[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),
-            bbmri_bio$id
-            )
-          ]
-      
-      final$head[i] <- 
-        bbmri_bio$head[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),
-            bbmri_bio$id
-            )
-          ]
-      
-      final$contact[i] <- 
-        bbmri_bio$contact[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),
-            bbmri_bio$id
-            )
-          ]
-      
-      final$withdrawn[i] <- FALSE
-      
-      #final$parent_collection[i] <- NA
-      #final$sub_collections[i] <- NA
-      
-      final$biobank[i] <- 
-        bbmri_bio$id[
-          grep(
-            paste0("\\b", id_coleccion, "\\b"),
-            bbmri_bio$id)
-          ]
-      
-      final$network[i] <- "bbmri-eric:networkID:ES_PISCIIIBB"
-      #final$also_known[i] <- NA
-      #final$studies[i] <- NA
-      
-      #### Continuamos completando "final": a partir de datos_completos_coleccion
-      
-       ##### Buscamos en conversion los valores de pisciiibb que son homologos en bbmri
 
-      final$type[i] <- 
-        paste(
-          unname(unlist(as.vector( 
-            ## Al df convesion 
-            conversion[ 
-              match( # Da la posicion de los valores que son iguales en otro vector
-                unlist(
-                  strsplit(
-                    datos_completos_coleccion$Type[i], # vector con varios valores de pisciiibb que estaban separados por ";"  ##
-                    ";"
-                    )
-                  ),
-                table = conversion$Type_pisciiibb # vector en el que buscar los valores para que sean iguales. ##
-                ),  # Usamos los numeros de match para obtener la fila del valor de bbmri
-              "Type_bbmri" # Columna en conversion donde esta el valor en bbmri  ##
-              ]   
-            ))), 
-          collapse = ","
-          );final$type[i] <- ifelse(final$type[i] == "NA", NA, final$type[i]) ##
-      
-      
-      final$data_categories[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$Data_categories[i], ";")),table = conversion$Data_categories_pisciiibb),  ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "Data_categories_bbmri"]                                                                                 ## Campo donde esta el homologo de bbmri
-      ))),collapse = ","));       final$data_categories[i] <- ifelse(final$data_categories[i] == "NA", NA, final$data_categories[i])
-      
-      
-      final$order_of_magnitude[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$Order_of_magnitude[i], ";")),table = conversion$magnitud_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "magnitud_bbmri"]
-      ))),collapse = ","));       final$order_of_magnitude[i] <- ifelse(final$order_of_magnitude[i] == "NA", NA, final$order_of_magnitude[i])
-   
-      
-      
-      final$size[i] <- datos_completos_coleccion$Size[i]
-      
-      final$timestamp[i] <- ifelse(nchar(datos_completos_coleccion$Timestamp[i]) == 4, 
-                                   format(as.Date(paste0(datos_completos_coleccion$Timestamp[i], "-01-01") , tz = "Europe/Madrid"), "%Y-%m-%dT%H:%M:%S%z"),
-                                   format(as.Date(as.numeric(datos_completos_coleccion$Timestamp[i]), origin = "1899-12-30", tz = "Europe/Madrid"), "%Y-%m-%dT%H:%M:%S%z")
-                                   )
-      
-      final$number_of_donors[i] <- as.numeric(datos_completos_coleccion$`Number of donors`[i])
-      
-      final$order_of_magnitude_donors[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$Order_of_magnitude_donors[i], ";")),table = conversion$magnitud_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "magnitud_bbmri"]
-      ))),collapse = ","));       final$order_of_magnitude_donors[i] <- ifelse(final$order_of_magnitude_donors[i] == "NA", NA, final$order_of_magnitude_donors[i])
-      
-      
-      
-      final$sex[i] <- paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$Sex[i], ";")),table = conversion$sex_pisciiibb),     ## df conversion, busca en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "sex_bbmri"]
-      ))),collapse = ",");       final$sex[i] <- ifelse(final$sex[i] == "NA", NA, final$sex[i])
-      
-      
-      diagnosis <- c()
-      diagnosis <- unlist(strsplit(datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[i], split = "/"))
-      diagnosis <- unlist(strsplit(diagnosis, split = ";"))
-      diagnosis <- unlist(strsplit(diagnosis, split = ","))
-      diagnosis <- c(unlist(strsplit(diagnosis[!grepl(pattern = "A:", diagnosis)], split = ":")), diagnosis[grepl(pattern = "A:", diagnosis)])   ## Si estan separados por ":", pero no es un ORPHA.
-      
-      diagnosis_final <- c()
-      for (k in 1:length(diagnosis) ) {
-        if(diagnosis[k] %in% conversion$diagnosis) {
-          diagnosis_final[k] <- diagnosis[k]
-        }else if(grepl("^[A-Za-z]", diagnosis[k]) & !grepl("^HORPH", diagnosis[k])) {
-          diagnosis[k] <- paste0("urn:miriam:icd:", diagnosis[k])
-            if(diagnosis[k] %in% conversion$diagnosis) {
-              diagnosis_final[k] <- diagnosis[k]
-              }else {
-                diagnosis[k] <- substr(diagnosis[k], 1, 20) 
-                if(diagnosis[k] %in% conversion$diagnosis) {
-                  diagnosis_final[k] <- diagnosis[k]
-                }else{diagnosis[k] <- substr(diagnosis[k], 1, 18) 
-                if(diagnosis[k] %in% conversion$diagnosis) {
-                  diagnosis_final[k] <- diagnosis[k]
-                }
-                }
-              }
-        }else if(grepl(":", diagnosis[k])) {
-          diagnosis_extra <- strsplit(diagnosis[k], split = ":")
-          for (l in 1:length(diagnosis_extra) ) {
-            
-            
-          }
-        }
-        }
-      final$diagnosis_available[i] <- gsub("NA", NA, gsub("NA,", "",paste(unique(diagnosis_final), collapse = ",")))
-      
-      error[i] <- ifelse(final$diagnosis_available[i] == "", paste0("Error en datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[", i, "]"), ifelse(is.na(final$diagnosis_available[i]), "NA", "OK")) 
-      
-      final$age_low[i] <- datos_completos_coleccion$Age_low[i]
-      
-      final$age_high[i] <- datos_completos_coleccion$Age_high[i]
-      
-      final$age_unit[i] <- ifelse(datos_completos_coleccion$Age_unit[i] == "Year", toupper(datos_completos_coleccion$Age_unit[i]),
-                                  ifelse(datos_completos_coleccion$Age_unit[i] == "Years", "YEAR",
-                                         ifelse(datos_completos_coleccion$Age_unit[i] == "Months", "MONTH",
-                                                ifelse(datos_completos_coleccion$Age_unit[i] == "Weeks", "WEEK",
-                                                       ifelse(datos_completos_coleccion$Age_unit[i] == "Days", "DAY", NA)))))
-      
-      #final$facts[i] <- NA
-      
-      final$materials[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$Materials[i], ";")),table = conversion$Material_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "Material_bbmri"]
-      ))),collapse = ","));       final$materials[i] <- ifelse(final$materials[i] == "NA", NA, final$materials[i])
-      
-      
-      final$storage_temperatures[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$`Storage Temperatures`[i], ";")),table = conversion$Storage_temp_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "Storage_temp_bbmri"]
-      ))),collapse = ","));       final$storage_temperatures[i] <- ifelse(final$storage_temperatures[i] == "NA", NA, final$storage_temperatures[i])
-      
-      
-      #final$body_part_examined[i] <- NA
-      
-      # final$imaging_modality[i] <- NA
-      
-      # final$image_dataset_type[i] <- NA
-      
-      final$collaboration_commercial[i] <- ifelse(test = is.na(                                                                                                ## Evitamos la opcion de NA ## Cogemos la informacion de BBMRI
-        bbmri_bio$collaboration_commercial[grep(strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1], bbmri_bio$id)]
-        ) , NA,                                                                                                                                                ## Si es NA se pone NA
-        toupper(bbmri_bio$collaboration_commercial[grep(strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1], bbmri_bio$id)])    ## Si no es NA se pasa a Mayusculas
-        )
-      
-      
-      final$collaboration_non_for_profit[i] <- ifelse(test = is.na(                                                                                                ## Evitamos la opcion de NA ## Cogemos la informacion de BBMRI
-        bbmri_bio$collaboration_non_for_profit[grep(strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1], bbmri_bio$id)]
-        ) , NA,                                                                                                                                                ## Si es NA se pone NA
-        toupper(bbmri_bio$collaboration_non_for_profit[grep(strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1], bbmri_bio$id)])    ## Si no es NA se pasa a Mayusculas
-        )
-        
-      
-        
-        bbmri_bio$collaboration_non_for_profit[grep(strsplit(datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i], ":col")[[1]][1], bbmri_bio$id)]
-        
-      # final$data_use[i] <- NA
-      # final$duc_profile[i] <- NA
-      # final$access_fee[i] <- NA
-      # final$access_joint_project[i] <- NA
-      # final$access_description[i] <- NA
-      # final$access_uri[i] <- NA
-        
-      final$sop[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
-        conversion[match(unlist(strsplit(datos_completos_coleccion$SOP[i], ";")),table = conversion$sop_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
-                            "sop_bbmri"]
-      ))),collapse = ","));       final$sop[i] <- ifelse(final$sop[i] == "NA", NA, final$sop[i])
-      # final$mg_draft[i] <- NA
-      }
-  }
+#### Bucle por cada Biobanco
+
+#### Si el codigo del BB es NA saltar
+
+id_spain_actual <- datos_completos_coleccion$`Biobank ID (Spanish biobank registry)`[i]
+if(is.na(id_spain_actual)) {next}
+
+j <- match(id_spain_actual, conversion$id_spain) # j la posicion en conversion del codigo B.000xxx
+if(is.na(j)) next 
+
+# 2. Construye los identificadores
+id_bbmri_bb  <- conversion$id[j] 
+id_coleccion <- paste0(id_bbmri_bb, ":collection:", datos_completos_coleccion$`Collection id.Internal code`[i])
+
+final$id[i] <- id_coleccion
+
+# 3. Localiza la fila del biobanco en 'bbmri_bio'
+idx_bio <- match(id_bbmri_bb, bbmri_bio$id)  # idx_bio es la posicion de id_bbmri_bb en el archivo con los datos de los bb
+
+if (!is.na(idx_bio)) {
+final$url[i]       <- bbmri_bio$url[idx_bio]
+final$location[i]  <- bbmri_bio$location[idx_bio]
+final$latitude[i]  <- bbmri_bio$latitude[idx_bio]
+final$longitude[i] <- bbmri_bio$longitude[idx_bio]
+final$head[i]      <- bbmri_bio$head[idx_bio]
+final$contact[i]   <- bbmri_bio$contact[idx_bio]
+final$biobank[i]   <- bbmri_bio$id[idx_bio]
+
+final$collaboration_commercial[i]     <- toupper(as.character(bbmri_bio$collaboration_commercial[idx_bio]))
+final$collaboration_non_for_profit[i] <- toupper(as.character(bbmri_bio$collaboration_non_for_profit[idx_bio]))
 }
-error[nrow(final)+1] <- ifelse(unique(length(final$id)) == nrow(final), yes =  "OK", no = paste0("Error en: id repetida"))
-error[nrow(final)+2] <- ifelse(grepl(".", datos_completos_coleccion$`Collection id.Internal code`) , paste0("Error en: id contine punto"), "OK")
+
+# 4. Rellena el resto de campos de la colección
+final$name[i]        <- datos_completos_coleccion$`Name (collection-name)`[i]
+final$acronym[i]     <- datos_completos_coleccion$Acronym[i]
+final$description[i] <- datos_completos_coleccion$Description[i]
+final$country[i]     <- "ES"
+final$withdrawn[i]   <- FALSE
+final$network[i]     <- "bbmri-eric:networkID:ES_PISCIIIBB"
+#### Continuamos completando "final": a partir de datos_completos_coleccion
+
+##### Buscamos en conversion los valores de pisciiibb que son homologos en bbmri
+
+final$type[i] <- 
+paste(
+unname(unlist(as.vector( 
+## Al df convesion 
+conversion[ 
+match( # Da la posicion de los valores que son iguales en otro vector
+unlist(
+strsplit(
+datos_completos_coleccion$Type[i], # vector con varios valores de pisciiibb que estaban separados por ";"  ##
+";"
+)
+),
+table = conversion$Type_pisciiibb # vector en el que buscar los valores para que sean iguales. ##
+),  # Usamos los numeros de match para obtener la fila del valor de bbmri
+"Type_bbmri" # Columna en conversion donde esta el valor en bbmri  ##
+]   
+))), 
+collapse = ","
+);final$type[i] <- ifelse(final$type[i] == "NA", NA, final$type[i]) ##
+
+
+final$data_categories[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$Data_categories[i], ";")),table = conversion$Data_categories_pisciiibb),  ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"Data_categories_bbmri"]                                                                                 ## Campo donde esta el homologo de bbmri
+))),collapse = ","));       final$data_categories[i] <- ifelse(final$data_categories[i] == "NA", NA, final$data_categories[i])
+
+
+final$order_of_magnitude[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$Order_of_magnitude[i], ";")),table = conversion$magnitud_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"magnitud_bbmri"]
+))),collapse = ","));       final$order_of_magnitude[i] <- ifelse(final$order_of_magnitude[i] == "NA", NA, final$order_of_magnitude[i])
+
+
+
+final$size[i] <- datos_completos_coleccion$Size[i]
+
+final$timestamp[i] <- ifelse(nchar(datos_completos_coleccion$Timestamp[i]) == 4, 
+format(as.Date(paste0(datos_completos_coleccion$Timestamp[i], "-01-01") , tz = "Europe/Madrid"), "%Y-%m-%dT%H:%M:%S%z"),
+format(as.Date(as.numeric(datos_completos_coleccion$Timestamp[i]), origin = "1899-12-30", tz = "Europe/Madrid"), "%Y-%m-%dT%H:%M:%S%z")
+)
+
+final$number_of_donors[i] <- as.numeric(datos_completos_coleccion$`Number of donors`[i])
+
+final$order_of_magnitude_donors[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$Order_of_magnitude_donors[i], ";")),table = conversion$magnitud_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"magnitud_bbmri"]
+))),collapse = ","));       final$order_of_magnitude_donors[i] <- ifelse(final$order_of_magnitude_donors[i] == "NA", NA, final$order_of_magnitude_donors[i])
+
+
+
+final$sex[i] <- paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$Sex[i], ";")),table = conversion$sex_pisciiibb),     ## df conversion, busca en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"sex_bbmri"]
+))),collapse = ",");       final$sex[i] <- ifelse(final$sex[i] == "NA", NA, final$sex[i])
+
+
+diagnosis <- c()
+diagnosis <- unlist(strsplit(datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[i], split = "/"))
+diagnosis <- unlist(strsplit(diagnosis, split = ";"))
+diagnosis <- unlist(strsplit(diagnosis, split = ","))
+diagnosis <- c(unlist(strsplit(diagnosis[!grepl(pattern = "A:", diagnosis)], split = ":")), diagnosis[grepl(pattern = "A:", diagnosis)])   ## Si estan separados por ":", pero no es un ORPHA.
+
+diagnosis_final <- c()
+for (k in 1:length(diagnosis) ) {
+if(diagnosis[k] %in% conversion$diagnosis) {
+diagnosis_final[k] <- diagnosis[k]
+}else if(grepl('^[A-Za-z]', diagnosis[k]) & !grepl("^HORPH", diagnosis[k])) {
+diagnosis[k] <- paste0("urn:miriam:icd:", diagnosis[k])
+if(diagnosis[k] %in% conversion$diagnosis) {
+diagnosis_final[k] <- diagnosis[k]
+}else {
+diagnosis[k] <- substr(diagnosis[k], 1, 20) 
+if(diagnosis[k] %in% conversion$diagnosis) {
+diagnosis_final[k] <- diagnosis[k]
+}else{diagnosis[k] <- substr(diagnosis[k], 1, 18) 
+if(diagnosis[k] %in% conversion$diagnosis) {
+diagnosis_final[k] <- diagnosis[k]
+}
+}
+}
+}else if(grepl(":", diagnosis[k])) {
+diagnosis_final[k] <- diagnosis[k]
+}
+}
+
+final$diagnosis_available[i] <- gsub("NA", NA, gsub("NA,", "",paste(unique(diagnosis_final), collapse = ",")))
+
+error[i] <- ifelse(final$diagnosis_available[i] == "", paste0('Error en datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[', i, ']'), ifelse(is.na(final$diagnosis_available[i]), "NA", "OK")) 
+
+final$age_low[i] <- datos_completos_coleccion$Age_low[i]
+
+final$age_high[i] <- datos_completos_coleccion$Age_high[i]
+
+final$age_unit[i] <- ifelse(datos_completos_coleccion$Age_unit[i] == "Year", toupper(datos_completos_coleccion$Age_unit[i]),
+ifelse(datos_completos_coleccion$Age_unit[i] == "Years", "YEAR",
+ifelse(datos_completos_coleccion$Age_unit[i] == "Months", "MONTH",
+ifelse(datos_completos_coleccion$Age_unit[i] == "Weeks", "WEEK",
+ifelse(datos_completos_coleccion$Age_unit[i] == "Days", "DAY", NA)))))
+
+#final$facts[i] <- NA
+
+final$materials[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$Materials[i], ";")),table = conversion$Material_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"Material_bbmri"]
+))),collapse = ","));       final$materials[i] <- ifelse(final$materials[i] == "NA", NA, final$materials[i])
+
+
+final$storage_temperatures[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$`Storage Temperatures`[i], ";")),table = conversion$Storage_temp_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"Storage_temp_bbmri"]
+))),collapse = ","));       final$storage_temperatures[i] <- ifelse(final$storage_temperatures[i] == "NA", NA, final$storage_temperatures[i])
+
+
+#final$body_part_examined[i] <- NA
+
+# final$imaging_modality[i] <- NA
+
+# final$image_dataset_type[i] <- NA
+# final$data_use[i] <- NA
+# final$duc_profile[i] <- NA
+# final$access_fee[i] <- NA
+# final$access_joint_project[i] <- NA
+# final$access_description[i] <- NA
+# final$access_uri[i] <- NA
+
+final$sop[i] <- unique(paste(unname(unlist(as.vector(                                                                           ## Quitarle todo lo sobrante
+conversion[match(unlist(strsplit(datos_completos_coleccion$SOP[i], ";")),table = conversion$sop_pisciiibb),     ## df conversion, buscar en el campo de pisciiibb los que coinciden con los valores que tengo y me dice la posicion en la linea
+"sop_bbmri"]
+))),collapse = ","));       final$sop[i] <- ifelse(final$sop[i] == "NA", NA, final$sop[i])
+# final$mg_draft[i] <- NA
+}
+
+error[nrow(final)+1] <- ifelse(length(unique(final$id)) == nrow(final), yes =  "OK", no = paste0("Error en: id repetida"))
+error[nrow(final)+2] <- ifelse(grepl("\\.", datos_completos_coleccion$`Collection id.Internal code`) , paste0("Error en: id contine punto"), "OK")
 paste0(error[!error == "OK" & !is.na(error)],"**", datos_completos_coleccion$`Diagnosis_available (SNOMED CT/ICD-10/ORPHA)`[!error == "OK" & !is.na(error)], "**")
 if(anyNA(final$order_of_magnitude))warning("Falla order de magnitud")
 
@@ -1930,22 +1151,22 @@ final_obligatorio$id[grepl(":NA$", final_obligatorio$id)] <- NA
 
 problema <- list()
 for (i in 1:ncol(final_obligatorio)) {
-  if(anyNA(final_obligatorio[,i])){
-        problema[[names(final_obligatorio[i])]] <- as.numeric(rownames(final_obligatorio)[unname(is.na(final_obligatorio)[,i])])
-  }
-  
+if(anyNA(final_obligatorio[,i])){
+problema[[names(final_obligatorio[i])]] <- as.numeric(rownames(final_obligatorio)[unname(is.na(final_obligatorio)[,i])])
+}
+
 }
 if(!length(as.vector(problema)) == 0) {
-  final_problema <- cbind(final_obligatorio, Comentario = NA)
+final_problema <- cbind(final_obligatorio, Comentario = NA)
 for (i in 1:length(problema)) {
-  for (j in problema[[i]]) {
-    if(is.na(final_problema$Comentario[j])) {
-      final_problema$Comentario[j] <- names(problema[i])
-    }else{
-      final_problema$Comentario[j] <- paste0(final_problema$Comentario[j], ", ", names(problema[i]))
-    }
-  }
-  
+for (j in problema[[i]]) {
+if(is.na(final_problema$Comentario[j])) {
+final_problema$Comentario[j] <- names(problema[i])
+}else{
+final_problema$Comentario[j] <- paste0(final_problema$Comentario[j], ", ", names(problema[i]))
+}
+}
+
 }
 
 final_problema$Comentario[duplicated(final_problema$id) & !is.na(final_problema$id)] <- gsub("NA, ", "",paste0(final_problema$Comentario[duplicated(final_problema$id) & !is.na(final_problema$id)], ", Id Duplicada"))
@@ -1964,7 +1185,7 @@ data.frame(biobancos_con_alguna_subida)
 data.frame(biobancos_sin_problemas)
 data.frame(biobancos_sin_subidas)
 }else{
-  final_subir <- final
+final_subir <- final
 }
 
 ```
@@ -1987,8 +1208,8 @@ write_xlsx(list("Collections" = final_subir), path =  paste0(path_excel, "Colecc
 write_xlsx(list("Collections" = final_subir), path =  paste0(path_excel, "Colecciones_subir_" , fecha, ".xlsx") ,col_names = T )
 
 if(!length(as.vector(problema)) == 0) {
-  write_xlsx(list("Errores" = final_problemas, "Collections" = final_problema), path =   paste0(path_excel, "Colecciones/Colecciones problema/", "/Colecciones_problemas_", fecha, ".xlsx"),col_names = T )
-  write_xlsx(list("Errores" = final_problemas, "Collections" = final_problema), path =   paste0(path_excel, "/Colecciones_problemas_", fecha, ".xlsx"),col_names = T )
+write_xlsx(list("Errores" = final_problemas, "Collections" = final_problema), path =   paste0(path_excel, "Colecciones/Colecciones problema/", "/Colecciones_problemas_", fecha, ".xlsx"),col_names = T )
+write_xlsx(list("Errores" = final_problemas, "Collections" = final_problema), path =   paste0(path_excel, "/Colecciones_problemas_", fecha, ".xlsx"),col_names = T )
 }
 strsplit(final_subir$id, ":collection:")[1]
 
@@ -2021,7 +1242,7 @@ strsplit(final_subir$id, ":collection:")[1]
 
 ```
 
-#FACTS
+# FACTS
 
 ## Bajamos Facts
 
@@ -2029,22 +1250,22 @@ strsplit(final_subir$id, ":collection:")[1]
 # Cargamos las pestañas de Facts
 
 lista_datos_facts <- lapply(
-  paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir), 
-  function(x) {
-    # 1. Obtener los nombres de todas las hojas del archivo
-    hojas <- excel_sheets(x)
-    
-    # 2. Verificar si "Facts" está en esa lista
-    if ("Facts" %in% hojas) {
-      n <- nrow(read_excel(x, sheet = "Facts", col_types = "text"))
-      
-      return(cbind(rep(x, n),read_excel(x, sheet = "Facts", col_types = "text")))
-    } else {
-      # 3. Si no existe, devuelve NULL (do.call(rbind, ...) lo ignorará automáticamente)
-      warning(paste("La hoja 'Facts' no existe en:", x))
-      return(NULL)
-    }
-  }
+paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir), 
+function(x) {
+# 1. Obtener los nombres de todas las hojas del archivo
+hojas <- excel_sheets(x)
+
+# 2. Verificar si "Facts" está en esa lista
+if ("Facts" %in% hojas) {
+n <- nrow(read_excel(x, sheet = "Facts", col_types = "text"))
+
+return(cbind(rep(x, n),read_excel(x, sheet = "Facts", col_types = "text")))
+} else {
+# 3. Si no existe, devuelve NULL (do.call(rbind, ...) lo ignorará automáticamente)
+warning(paste("La hoja 'Facts' no existe en:", x))
+return(NULL)
+}
+}
 )
 
 # Ponemos cada conjunto de datos como df
@@ -2059,8 +1280,8 @@ dim(as.data.frame(descartes[2]))
 # Se seleccionan solo los que tienen 10 campos
 
 lista_datos_facts <- lista_datos_facts[unlist(lapply(lista_datos_facts, function(x) {dim(x)[2]})) == 10
-                                       # & unlist(lapply(lista_datos_facts, function(x) {dim(x)[1]})) != 0
-                                       ]
+# & unlist(lapply(lista_datos_facts, function(x) {dim(x)[1]})) != 0
+]
 
 # Se juntan todos en un solo df. Al usar do.call con rbind, los elementos NULL se omiten sin dar error
 
@@ -2071,6 +1292,10 @@ datos_completos_facts <- do.call(rbind, lista_datos_facts)
 ## Datos que necesitaremos previos
 
 ```{r}
+# Retomamos conversion inicial
+
+conversion <- conversion1  
+
 # Creamos un df para comparar los codigos y nombres de las colecciones en la pestaña Collections con lo que han puesto en la pestaña Facts en el campo collection y creamos el id de cada fact
 
 ## colecciones con su id dos veces y el id de su biobanco
@@ -2175,10 +1400,10 @@ final_facts$sex <- unlist(lapply(final_facts$sex, function(x) conversion$sex_bbm
 # Age_range
 
 final_facts$age_range <- unlist(lapply(final_facts$age_range, function(x) conversion$age_range_bbmri[match(x, conversion$age_range_pisciiibb)]))
-  
+
 # Sample_type
 
-final_facts$sample_type <- unlist(lapply(final_facts$sample_type, function(x) conversion$material_types_facts_bbmri[match(x, conversion$material_types_facts_pisciiibb)]))
+final_facts$sample_type <- unlist(lapply(final_facts$sample_type, function(x) conversion$sample_type_bbmri[match(x, conversion$sample_type_pisciiibb)]))
 
 # Disease
 
@@ -2210,22 +1435,22 @@ final_facts_obligatorio <- final_facts[, campos_obligatorios]
 
 problema <- list()
 for (i in 1:ncol(final_facts_obligatorio)) {
-  if(anyNA(final_facts_obligatorio[,i])){
-        problema[[names(final_facts_obligatorio[i])]] <- as.numeric(rownames(final_facts_obligatorio)[unname(is.na(final_facts_obligatorio)[,i])])
-  }
-  
+if(anyNA(final_facts_obligatorio[,i])){
+problema[[names(final_facts_obligatorio[i])]] <- as.numeric(rownames(final_facts_obligatorio)[unname(is.na(final_facts_obligatorio)[,i])])
+}
+
 }
 if(!length(as.vector(problema)) == 0) {
-  final_facts_problema <- cbind(final_facts_obligatorio, Comentario = NA)
+final_facts_problema <- cbind(final_facts_obligatorio, Comentario = NA)
 for (i in 1:length(problema)) {
-  for (j in problema[[i]]) {
-    if(is.na(final_facts_problema$Comentario[j])) {
-      final_facts_problema$Comentario[j] <- names(problema[i])
-    }else{
-      final_facts_problema$Comentario[j] <- paste0(final_facts_problema$Comentario[j], ", ", names(problema[i]))
-    }
-  }
-  
+for (j in problema[[i]]) {
+if(is.na(final_facts_problema$Comentario[j])) {
+final_facts_problema$Comentario[j] <- names(problema[i])
+}else{
+final_facts_problema$Comentario[j] <- paste0(final_facts_problema$Comentario[j], ", ", names(problema[i]))
+}
+}
+
 }
 
 final_facts_problema$Comentario[duplicated(final_facts_problema$id) & !is.na(final_facts_problema$id)] <- gsub("NA, ", "",paste0(final_facts_problema$Comentario[duplicated(final_facts_problema$id) & !is.na(final_facts_problema$id)], ", Id Duplicada"))
@@ -2244,7 +1469,7 @@ data.frame(biobancos_facts_con_alguna_subida)
 data.frame(biobancos_facts_sin_problemas)
 data.frame(biobancos_facts_sin_subidas)
 }else{
-  final_facts_subir <- final_facts
+final_facts_subir <- final_facts
 }
 final_facts_subir_debug <- final_facts_subir
 final_facts_subir <- final_facts_subir[, -1]
@@ -2269,8 +1494,8 @@ write_xlsx(list("Facts" = final_facts_subir), path =  paste0(path_excel, "Facts_
 
 
 if(!length(as.vector(problema)) == 0) {
-  write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_facts_problema), path =   paste0(path_excel, "Facts/Facts problema/", "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
-   write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_problema), path =   paste0(path_excel, "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
+write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_facts_problema), path =   paste0(path_excel, "Facts/Facts problema/", "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
+write_xlsx(list("Errores" = final_facts_problemas, "Facts" = final_facts_problema), path =   paste0(path_excel, "/Facts_problemas_", fecha, ".xlsx"),col_names = T )
 }
 
 ########################### Dividir por biobancos los facts para encontrar bugs
@@ -2317,124 +1542,124 @@ datos_completos_facts <- cbind(archivo = datos_completos_facts[,1], biobank = fi
 write_xlsx(x = list("Facts" = datos_completos_facts), path = paste0(carpeta, "Documentos producidos/Facts/datos_completos_facts_pisciiibb/facts_pisciii_", fecha, ".xlsx"))
 
 
-   ### collection
+### collection
 
-    #### Ausentes
+#### Ausentes
 
 collection_ausente <-
-  ifelse(
-    is.na(datos_completos_facts$collection),
-    paste0("Error en: collection Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_facts$collection),
+paste0("Error en: collection Ausente"),
+"OK"
+)
 
-   ### last_update
+### last_update
 
-    #### Ausentes
+#### Ausentes
 
 update_ausente <-
-  ifelse(
-    is.na(datos_completos_facts$last_update),
-    paste0("Error en: last update Ausente"),
-    "OK"
-    )
+ifelse(
+is.na(datos_completos_facts$last_update),
+paste0("Error en: last update Ausente"),
+"OK"
+)
 
-   ### sex
+### sex
 
-   #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
-desplegable <- lapply(datos_completos_facts$sex, FUN = function(x) x %in% conversion$sex_pisciiibb[1:12])
+desplegable <- lapply(datos_completos_facts$sex, FUN = function(x) x %in% conversion$sex_pisciiibb)
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 desplegable_sex_fact <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Sex valor no coincide con desplegable o hay seleccion multiple"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Sex valor no coincide con desplegable o hay seleccion multiple"),"OK"
+)
 
-   ### age range
- 
-    #### Uso de valor no existente en el desplegable
+### age range
 
-desplegable <- lapply(datos_completos_facts$age_range, FUN = function(x) x %in% conversion$age_range_pisciiibb[1:13])
+#### Uso de valor no existente en el desplegable
+
+desplegable <- lapply(datos_completos_facts$age_range, FUN = function(x) x %in% conversion$age_range_pisciiibb)
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 desplegable_age_fact <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Age Range valor no coincide con desplegable o hay seleccion multiple"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Age Range valor no coincide con desplegable o hay seleccion multiple"),"OK"
+)
 
-   ### Sample Type
+### Sample Type
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
-desplegable <- lapply(datos_completos_facts$sample_type, FUN = function(x) x %in% conversion$sample_type_pisciiibb[1:22])
+desplegable <- lapply(datos_completos_facts$sample_type, FUN = function(x) x %in% conversion$sample_type_pisciiibb)
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 desplegable_type_fact <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Sample Type valor no coincide con desplegable o hay seleccion multiple"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Sample Type valor no coincide con desplegable o hay seleccion multiple"),"OK"
+)
 
-   ### disease
+### disease
 
-    #### Uso de valor no existente en el desplegable
+#### Uso de valor no existente en el desplegable
 
-desplegable <- lapply(datos_completos_facts$sample_type, FUN = function(x) x %in% conversion$disease_pisciiibb[1:23619])
+desplegable <- lapply(datos_completos_facts$disease, FUN = function(x) x %in% conversion$disease_pisciiibb)
 desplegable_coincide <- lapply(desplegable, FUN = function(x) any(!x))
 
 desplegable_disease_fact <-
-  ifelse(
-    desplegable_coincide, paste0("Error en: Disease valor no coincide con desplegable o hay seleccion multiple"),"OK"
-    )
+ifelse(
+desplegable_coincide, paste0("Error en: Disease valor no coincide con desplegable o hay seleccion multiple"),"OK"
+)
 
 
-   ### Juntamos todo en un df que contenga los errores
+### Juntamos todo en un df que contenga los errores
 
-    #### Juntamos todo
+#### Juntamos todo
 
 (info_facts <- 
-    data.frame(
-      archivo = datos_completos_facts$archivo, 
-      biobank = datos_completos_facts$biobank,
-      coleccionid = datos_completos_facts$coleccionid,
-      collection_ausente,
-      desplegable_sex = desplegable_sex_fact,
-      desplegable_age = desplegable_age_fact,
-      desplegable_type = desplegable_type_fact,
-      desplegable_disease = desplegable_disease_fact,
-      update_ausente
-      )
-  )
+data.frame(
+archivo = datos_completos_facts$archivo, 
+biobank = datos_completos_facts$biobank,
+coleccionid = datos_completos_facts$coleccionid,
+collection_ausente,
+desplegable_sex = desplegable_sex_fact,
+desplegable_age = desplegable_age_fact,
+desplegable_type = desplegable_type_fact,
+desplegable_disease = desplegable_disease_fact,
+update_ausente
+)
+)
 
-    #### Quitamos la primera columna
+#### Quitamos la primera columna
 
 infor_facts <- info_facts[,c(-1, -2, -3)]
 
-    #### Convertimos los OK en TRUE
+#### Convertimos los OK en TRUE
 
 infor_facts[infor_facts == "OK"] <- TRUE
 
-    #### Convertimos los que no son OK en FALSE
+#### Convertimos los que no son OK en FALSE
 
 infor_facts[!infor_facts == TRUE] <- FALSE
 
-    #### Pasamos de caracteres a logico
+#### Pasamos de caracteres a logico
 
 infor_facts[] <- lapply(infor_facts, as.logical)
 
-    #### Filas que contienen algun error
+#### Filas que contienen algun error
 
 
 
-    #### Introduccimos en infor_facts solo las filas que contienen algun error con toda la informacion
+#### Introduccimos en infor_facts solo las filas que contienen algun error con toda la informacion
 
 infor_facts <- info_facts[rownames(infor_facts[!rowSums(infor_facts) == ncol(infor_facts), ]), ]
 
-    #### Juntamos todos los errores en un vector separado por /
+#### Juntamos todos los errores en un vector separado por /
 
-errores <- as.vector(apply(infor_facts[,2:7], 1, paste, collapse = "/"))
+errores <- as.vector(apply(infor_facts[,2:9], 1, paste, collapse = "/"))
 
-    #### Eliminamos los OK
+#### Eliminamos los OK
 
 errores <- gsub("OK/", "", errores)
 errores <- gsub("/OK", "", errores)
@@ -2458,35 +1683,35 @@ write_xlsx(infor_facts, paste0(carpeta, "Documentos producidos/Facts/Informe de 
 
 lista_datos_samples <- 
 ## lapply aplica una funcion a cada elemento de una lista, vecto o df.
-  lapply( 
+lapply( 
 ## lista de archivos de los biobancos
-  paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir),    
+paste0(carpeta, "Documentos subidos PISCIIIBB/", archivos_subir),    
 ## importar los archivos
-  function(x) {
-    # 1. Obtener los nombres de todas las hojas del archivo
-    hojas <- excel_sheets(x)
-    
-    # 2. Verificar si "Samples" está en esa lista
-    if ("Samples" %in% hojas) {
-      return(read_excel(x, sheet = "Samples", col_types = "text"))
-    } else {
-      # 3. Si no existe, devuelve NULL (do.call(rbind, ...) lo ignorará automáticamente)
-      warning(paste("La hoja 'Samples' no existe en:", x))
-      return(NULL)
-    }
-  }                             
-  )
+function(x) {
+# 1. Obtener los nombres de todas las hojas del archivo
+hojas <- excel_sheets(x)
+
+# 2. Verificar si "Samples" está en esa lista
+if ("Samples" %in% hojas) {
+return(read_excel(x, sheet = "Samples", col_types = "text"))
+} else {
+# 3. Si no existe, devuelve NULL (do.call(rbind, ...) lo ignorará automáticamente)
+warning(paste("La hoja 'Samples' no existe en:", x))
+return(NULL)
+}
+}                             
+)
 
 # Al usar do.call con rbind, los elementos NULL se omiten sin dar error
 lista_datos_samples <- lapply(lista_datos_samples, as.data.frame)
 lista_datos_samples <- lista_datos_samples[unlist(lapply(lista_datos_samples, function(x) {dim(x)[1]})) != 0]
 lista_datos_samples <- lapply(lista_datos_samples, function(x) {
-  x[,1:12]})
+x[,1:12]})
 
 lista_datos_samples <- lapply(lista_datos_samples, function(x) {
-  names(x) <- names(lista_datos_samples[[1]])
-  x
-  })
+names(x) <- names(lista_datos_samples[[1]])
+x
+})
 datos_completos_samples <- do.call(rbind, lista_datos_samples) # Para especificar que junte todo lo que hay en lista en lugar de poner que quiero de cada lista uno por uno.
 datos_completos_samples$`Collection id.Internal code` <- gsub("\\.", "_", datos_completos_samples$`Collection id.Internal code`)
 datos_completos_samples$`Year of birth` <- as.numeric(datos_completos_samples$`Year of birth`)
@@ -2496,4 +1721,6 @@ write_xlsx(x = list("Samples" = datos_completos_samples), path = paste0(carpeta,
 
 ## Final 
 ```
+
+
 
