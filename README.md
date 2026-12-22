@@ -25,6 +25,7 @@ Estas instrucciones te permitirán poner en marcha el proyecto en tu máquina lo
 
 ### Prerrequisitos 📋
 * **R y RStudio:** El archivo `entorno_pisciiibb2bbmri.Rmd`, `pisciiibb2bbmri.Rmd` y `Estado_Catalogos.Rmd` son documentos R Markdown diseñado para ejecutarse preferiblemente desde RStudio.
+* **Word y Excel:** Tanto la plantilla como los archivos generados usan estas herramientas ofimáticas.
 * **Credenciales de acceso:** Necesitarás cuentas con permisos de administrador tanto en el BackOffice de la PISCIIIBB como en el Directorio de BBMRI.
 
 ### Instalación 🔧
@@ -32,7 +33,7 @@ Para preparar el entorno en tu ordenador, simplemente descarga el archivo `entor
 
 <img width="339" height="429" alt="Ejecución en RStudio" src="https://github.com/user-attachments/assets/6fd008e0-0f2d-46a8-964f-58a2f0d8f85e" />
 
-Se creará una nueva carpeta con todos los archivos y la estructura necesaria.
+Se creará una nueva carpeta con todos los archivos (es posible que algún archivo lo abra en el navegador y no lo descargue directamente, hay que descargarlos)  y la estructura necesaria.
 
 <img width="2000" height="1414" alt="Estructura de carpetas generada" src="https://github.com/user-attachments/assets/5297d2ba-809a-4fc7-be45-4407ca6687fb" />
 
