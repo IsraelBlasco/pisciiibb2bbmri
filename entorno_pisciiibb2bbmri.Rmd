@@ -67,7 +67,7 @@ if (!dir.exists(paste0("../../", carpetas[1]))) {
 
   # Descargar los documentos de Biobanco, Facts y Collections
 
-  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/BBMRI_spain.xlsx")
+  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/main/BBMRI_spain.xlsx")
   Sys.sleep(1)
 
   browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/excel/Biobanks")
@@ -79,7 +79,7 @@ if (!dir.exists(paste0("../../", carpetas[1]))) {
   browseURL("https://directory.bbmri-eric.eu/BBMRI-ES/api/csv/Collections")
   Sys.sleep(1)
   
-  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/bonito/Cosas%20de%20R/mi-plantilla.docx")
+  browseURL("https://github.com/IsraelBlasco/pisciiibb2bbmri/raw/refs/heads/main/mi-plantilla.docx")
   Sys.sleep(1)
 
   Sys.sleep(3)
